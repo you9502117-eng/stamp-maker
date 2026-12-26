@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="전자도장">
 <meta name="application-name" content="전자도장">
-<meta name="description" content="도장 20종 · 한글 서명 10종 · 영문 서명 8종 · 현장 직인 · 손글씨 서명 · 스캔 도장 배경 제거 — 인터넷 없이 내 기기에서만 동작 (오프라인 PWA)">
+<meta name="description" content="도장 20종 · 한글 서명 10종 · 명품 사인 5종(필압 스트로크) · 영문 서명 8종 · 현장 직인 · 손글씨 서명 · 스캔 도장 배경 제거 — 인터넷 없이 내 기기에서만 동작 (오프라인 PWA)">
 <!-- PWA:HEAD-START -->
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
@@ -142,6 +142,12 @@ input[type=color]{width:38px;height:32px;padding:2px;border:1px solid var(--line
 #pad{display:block;width:100%;height:100%;cursor:crosshair;touch-action:none}
 .padhint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#94A3B8;font-size:12.5px;font-weight:600;pointer-events:none}
 .padrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.luxhint{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.luxhint span{font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:99px;background:var(--surface2);border:1px solid var(--line2);color:var(--muted);white-space:nowrap}
+.luxhint.on span{border-color:rgba(96,165,250,.5);color:var(--accent);background:rgba(96,165,250,.1)}
+.luxctl b{font-family:var(--mono);color:var(--accent)}
+.luxctl .lb{font-size:10.5px}
+.padchk{font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap}
 
 /* 스캔 도장 가져오기 */
 #scanPanel{display:none;margin-top:10px;background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:11px;scroll-margin-top:370px}
@@ -234,7 +240,7 @@ input[type=color]{width:38px;height:32px;padding:2px;border:1px solid var(--line
         </div>
         <div>
           <h1>전자도장 · 서명 생성기</h1>
-          <p class="hero-sub">도장 20종 · 한글 서명 10종 · 영문 서명 8종 · 현장 직인 — 인터넷 없이 내 기기에서만 동작</p>
+          <p class="hero-sub">도장 20종 · 한글 서명 10종 · 명품 사인 5종 · 영문 서명 8종 · 현장 직인 — 인터넷 없이 내 기기에서만 동작</p>
         </div>
       </div>
       <div class="hero-tools">
@@ -388,12 +394,28 @@ input[type=color]{width:38px;height:32px;padding:2px;border:1px solid var(--line
       </section>
 
       <section class="card" data-tabs="sign" style="--o:7">
+        <div class="card-h"><h2><span class="num">S</span>명품 사인 — 필압 스트로크 5종</h2><span class="card-note">ㄱ 올림 · 6 루프 · 끝선 · 점(.)</span></div>
+        <div class="note" style="margin-bottom:10px">사선 <b>ㄱ</b>을 시원하게 올려 긋고 → <b>6</b> 루프 → 동그라미 끝을 길게 빼서 연결 → 나머지 이름을 필기체로 흘리고 <b>점(.)</b>으로 마무리하는 필법을 베지어 스트로크로 구현했습니다. 현재 성명의 글자·길이에 맞춰 자동으로 그려지며, 아래 기울기·필압·끝선을 조절할 수 있습니다.</div>
+        <div class="gal" id="gLux"></div>
+        <div class="grid2 luxctl" style="margin-top:10px">
+          <div><label class="lb" for="luxSlant">기울기(슬랜트): <b id="luxSlantVal">0.28</b></label><input type="range" id="luxSlant" min="0.04" max="0.56" step="0.01"></div>
+          <div><label class="lb" for="luxPressure">필압 강도: <b id="luxPressureVal">75</b>%</label><input type="range" id="luxPressure" min="0" max="100" step="5"></div>
+          <div><label class="lb" for="luxTail">끝선 길이: <b id="luxTailVal">60</b>%</label><input type="range" id="luxTail" min="0" max="100" step="5"></div>
+          <div style="display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;padding-bottom:6px">
+            <label class="padchk"><input type="checkbox" id="luxDot"> 끝 점(.) 표시</label>
+            <button class="btn sub sm" type="button" onclick="luxShuffle()">🎲 다른 필체 뽑기</button>
+          </div>
+        </div>
+        <div class="luxhint" style="margin-top:8px"><span>① 사선 ㄱ 올림</span><span>② 6 루프</span><span>③ 끝선 길게 연결</span><span>④ 나머지 이름 흘림 + 점(.)</span><span>변형 시드 <b id="luxSeedVal">0</b></span></div>
+      </section>
+
+      <section class="card" data-tabs="sign" style="--o:8">
         <div class="card-h"><h2><span class="num">D</span>영문 서명 — 자동 맞춤</h2><span class="card-note">글자 잘림 없음</span></div>
         <div class="gal" id="gEs"></div>
       </section>
 
-      <section class="card" data-tabs="sign" style="--o:8">
-        <div class="card-h"><h2><span class="num">E</span>내 손글씨 서명 — 직접 그리기</h2><span class="card-note">손 · 마우스로 그대로</span></div>
+      <section class="card" data-tabs="sign" style="--o:9">
+        <div class="card-h"><h2><span class="num">E</span>내 손글씨 서명 — 직접 그리기</h2><span class="card-note">만년필 필압 · 따라 쓰기</span></div>
         <div class="padwrap" id="padWrap"><canvas id="pad"></canvas><div class="padhint" id="padHint">여기에 서명을 그려 주세요</div></div>
         <div class="padrow">
           <label class="lb" style="margin:0" for="padWidth">펜 굵기 <b id="padWidthVal">5</b></label>
@@ -402,10 +424,16 @@ input[type=color]{width:38px;height:32px;padding:2px;border:1px solid var(--line
           <button class="btn sub sm" type="button" onclick="padClear()">지우기</button>
           <button class="btn sm" type="button" onclick="padAdd()">＋ 서명으로 추가</button>
         </div>
-        <div class="note" style="margin-top:8px">펜 색은 <b>인주 / 잉크 색상</b> 설정을 따릅니다(설정 탭에서 바꿀 수 있음). 추가한 서명은 아래 ‘내 서명 · 도장’에 저장됩니다.</div>
+        <div class="padrow">
+          <label class="padchk"><input type="checkbox" id="padFp" checked> 만년필 필압 모드 <span style="font-weight:500;color:var(--dim)">(빠른 획 가늘게)</span></label>
+          <label class="lb" style="margin:0" for="padGuide">따라 쓰기 가이드</label>
+          <select id="padGuide" style="flex:1;min-width:170px;width:auto"><option value="off">끔</option><option value="video">영상 정석 (ㄱ·6·끝선)</option><option value="lux">현재 명품 사인 밑그림</option></select>
+        </div>
+        <div class="luxhint" id="padSteps"><span>① ㄱ 올림</span><span>② 6 루프</span><span>③ 끝선 길게</span><span>④ 나머지 이름 + 점(.)</span></div>
+        <div class="note" style="margin-top:8px">펜 색은 <b>인주 / 잉크 색상</b> 설정을 따릅니다(설정 탭에서 바꿀 수 있음). 가이드 밑그림은 반투명으로 깔리는 안내선일 뿐, 저장되는 서명 이미지에는 절대 섞이지 않습니다. 추가한 서명은 아래 ‘내 서명 · 도장’에 저장됩니다.</div>
       </section>
 
-      <section class="card" data-tabs="seal sign" style="--o:9">
+      <section class="card" data-tabs="seal sign" style="--o:10">
         <div class="card-h"><h2><span class="num">MY</span>내 서명 · 도장 (직접 추가)</h2><span class="card-note">이 기기에만 저장</span></div>
         <div class="gal" id="gMy"></div>
         <div class="note" id="myEmpty">아직 없습니다. 서명은 ‘서명’ 탭에서 직접 그리거나, 도장은 ‘도장’ 탭에서 사진 · 스캔으로 가져올 수 있습니다.</div>
@@ -478,6 +506,8 @@ const DEF={
   agentLang:'kr', directorLang:'kr', centerFs:22, outerFs:11,
   fo:{seal:'',ks:'',es:''},
   expScale:4, expBg:'transparent', prevBg:'chk', printMm:25,
+  lux:{slant:0.28, pressure:0.75, tail:0.6, dot:true, seed:0, sel:0},
+  pad:{fp:true, guide:'off'},
   custom:[],
   sel:{kind:'seal',idx:0}
 };
@@ -862,10 +892,326 @@ function removeCustom(i){
   });
 }
 
+/* ================= 명품 사인 (필압 스트로크 · ㄱ-올림 / 6 루프 / 끝선 / 점) ================= */
+const LUX=[
+ {n:'시그니처 A', tag:'ㄱ-올림·6루프', d:'영상 정석 — 사선 ㄱ 올림 + 6 루프 + 연결 흘림 + 점(.)'},
+ {n:'시그니처 B', tag:'롱 업스트로크', d:'도입선을 과감하게 우상향으로 뻗는 시원한 임원용'},
+ {n:'시그니처 C', tag:'밑줄 피니시', d:'끝 획이 이름 아래로 길게 감싸 돌아오는 가로줄 마무리'},
+ {n:'시그니처 D', tag:'이니셜 콤팩트', d:'성씨 강조 + 이름 압축 흘림 (결재·현장 확인용)'},
+ {n:'시그니처 E', tag:'라운드 플로우', d:'곡선 비중을 높인 부드러운 필기체'}
+];
+const LUX_DEF={slant:0.28, pressure:0.75, tail:0.6, dot:true, seed:0, sel:0};
+const LUX_INI=['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+const LUX_FIN=['','ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+const LUX_VK=['v','v','v','v','v','v','v','v','h','hv','hv','hv','h','h','hv','hv','hv','h','h','hv','v'];
+// 초성/받침 필기체 획 (0..1 정사각형, y 아래쪽 +, 끝점 [x,y,1]은 꺾이는 모서리)
+const LUX_JI={
+ 'ㄱ':[[[.06,.24],[.5,.14],[.93,.05],[.82,.46],[.64,.96]]],
+ 'ㄴ':[[[.12,.08],[.11,.55],[.2,.93],[.56,.96],[.93,.82]]],
+ 'ㄷ':[[[.9,.12],[.5,.15],[.17,.2],[.07,.52],[.18,.87],[.55,.94],[.93,.84]]],
+ 'ㄹ':[[[.1,.14],[.86,.07],[.83,.35],[.18,.41],[.09,.67],[.86,.66],[.8,.96],[.5,.87],[.17,.82]]],
+ 'ㅁ':[[[.16,.22],[.07,.72],[.18,.9],[.55,.94],[.87,.89],[.9,.45],[.86,.12],[.5,.15],[.13,.22]]],
+ 'ㅂ':[[[.12,.08],[.07,.5],[.14,.91],[.5,.95],[.89,.88],[.86,.45],[.9,.1],[.5,.15]],[[.12,.48],[.5,.44],[.87,.46]]],
+ 'ㅅ':[[[.52,.06],[.36,.43],[.1,.94]],[[.4,.34],[.66,.68],[.95,.9]]],
+ 'ㅇ':[[[.5,.08],[.82,.26],[.8,.72],[.5,.95],[.16,.76],[.16,.3],[.5,.08],[.9,.24]]],
+ 'ㅈ':[[[.08,.16],[.5,.12],[.92,.06]],[[.52,.12],[.36,.5],[.1,.95]],[[.44,.36],[.68,.68],[.95,.9]]],
+ 'ㅊ':[[[.4,.0],[.52,.05],[.62,.02]],[[.08,.2],[.5,.16],[.92,.1]],[[.52,.16],[.36,.55],[.1,.98]],[[.44,.42],[.68,.72],[.95,.94]]],
+ 'ㅋ':[[[.06,.2],[.5,.12],[.92,.05],[.8,.5],[.64,.95]],[[.24,.52],[.5,.46],[.84,.42]]],
+ 'ㅌ':[[[.9,.12],[.5,.16],[.16,.2],[.08,.52],[.18,.87],[.55,.94],[.93,.86]],[[.28,.52],[.55,.48],[.86,.46]]],
+ 'ㅍ':[[[.14,.14],[.5,.1],[.86,.12]],[[.32,.14],[.32,.86]],[[.68,.12],[.68,.86]],[[.1,.9],[.5,.86],[.9,.88]]],
+ 'ㅎ':[[[.38,.0],[.52,.05],[.64,.02]],[[.12,.2],[.5,.16],[.88,.14]],[[.5,.2],[.8,.34],[.78,.72],[.5,.93],[.18,.74],[.2,.36],[.5,.2],[.88,.36]]]
+};
+// 중성(모음) 획 — 전체/좌/우 등 하위 박스에 그대로 매핑해 조합
+const LUX_V={
+ 'ㅏ':[[[.5,0],[.47,.5],[.5,1]],[[.47,.52],[.74,.44],[1,.38]]],
+ 'ㅑ':[[[.5,0],[.47,.5],[.5,1]],[[.47,.36],[1,.22]],[[.47,.72],[1,.6]]],
+ 'ㅓ':[[[0,.42],[.3,.5],[.5,.52]],[[.5,0],[.46,.5],[.5,1]]],
+ 'ㅕ':[[[0,.24],[.5,.34]],[[0,.62],[.5,.72]],[[.5,0],[.46,.5],[.5,1]]],
+ 'ㅣ':[[[.5,0],[.46,.5],[.5,1]]],
+ 'ㅗ':[[[.5,0],[.5,.55]],[[0,.72],[.5,.55],[1,.62]]],
+ 'ㅛ':[[[.32,0],[.32,.55]],[[.68,0],[.68,.55]],[[0,.72],[.5,.55],[1,.62]]],
+ 'ㅜ':[[[0,.2],[.5,.28],[1,.22]],[[.5,.26],[.48,.65],[.52,1]]],
+ 'ㅠ':[[[0,.2],[.5,.28],[1,.22]],[[.3,.24],[.3,.62],[.32,1]],[[.7,.24],[.7,.62],[.72,1]]],
+ 'ㅡ':[[[0,.5],[.5,.44],[1,.5]]]
+};
+// 중성 21자 → 모음 획 부품 [키, x, y, w, h] (모음 박스 기준)
+const LUX_VPART={
+ 0:[['ㅏ',0,0,1,1]], 1:[['ㅏ',0,0,.72,1],['ㅣ',.64,0,.36,1]], 2:[['ㅑ',0,0,1,1]], 3:[['ㅑ',0,0,.72,1],['ㅣ',.64,0,.36,1]],
+ 4:[['ㅓ',0,0,1,1]], 5:[['ㅓ',0,0,.72,1],['ㅣ',.64,0,.36,1]], 6:[['ㅕ',0,0,1,1]], 7:[['ㅕ',0,0,.72,1],['ㅣ',.64,0,.36,1]],
+ 8:[['ㅗ',0,0,1,1]], 9:[['ㅗ',0,.44,.62,.56],['ㅏ',.58,0,.42,1]], 10:[['ㅗ',0,.44,.58,.56],['ㅏ',.55,0,.32,1],['ㅣ',.78,0,.22,1]],
+ 11:[['ㅗ',0,.44,.62,.56],['ㅣ',.6,0,.4,1]], 12:[['ㅛ',0,0,1,1]],
+ 13:[['ㅜ',0,0,1,1]], 14:[['ㅜ',0,.38,.62,.62],['ㅓ',.58,0,.42,1]], 15:[['ㅜ',0,.38,.58,.62],['ㅓ',.54,0,.32,1],['ㅣ',.78,0,.22,1]],
+ 16:[['ㅜ',0,.38,.62,.62],['ㅣ',.6,0,.4,1]], 17:[['ㅠ',0,0,1,1]], 18:[['ㅡ',0,0,1,1]],
+ 19:[['ㅡ',0,.3,.62,.32],['ㅣ',.6,0,.4,1]], 20:[['ㅣ',0,0,1,1]]
+};
+const LUX_DBL={'ㄲ':'ㄱ','ㄸ':'ㄷ','ㅃ':'ㅂ','ㅆ':'ㅅ','ㅉ':'ㅈ'};
+const LUX_FIN_SIMPLE={};  // 겹받침은 첫 자음만 (빠른 서명 흘림)
+LUX_FIN.forEach((k,i)=>{ if(!k) return; LUX_FIN_SIMPLE[i]=LUX_DBL[k]||k; });
+
+function luxMapPt(box, p, sl){
+  const gx=box.x+p[0]*box.w + sl*box.h*(0.5-p[1])*0.85;
+  const gy=box.y+p[1]*box.h;
+  const q=[gx,gy]; if(p[2]) q[2]=1; return q;
+}
+function luxPushJamo(out, unit, box, sl, w, opt){
+  unit.forEach(st=>{
+    out.push(Object.assign({pts:st.map(p=>luxMapPt(box,p,sl)), w:w, tin:1, tout:1, toutLen:0.3, blob:1}, opt||{}));
+  });
+}
+function luxPushConsonant(out, key, box, sl, w, opt){
+  if(LUX_DBL[key]){
+    const half=box.w*0.55, base=LUX_JI[LUX_DBL[key]];
+    luxPushJamo(out, base, {x:box.x, y:box.y, w:half, h:box.h}, sl, w*0.86, opt);
+    luxPushJamo(out, base, {x:box.x+box.w-half, y:box.y, w:half, h:box.h}, sl, w*0.86, opt);
+  } else if(LUX_JI[key]){
+    luxPushJamo(out, LUX_JI[key], box, sl, w, opt);
+  }
+}
+function luxSubBox(vb, x, y, w, h){ return {x:vb.x+x*vb.w, y:vb.y+y*vb.h, w:w*vb.w, h:h*vb.h}; }
+function luxPushVowel(out, jung, vb, sl, w, opt){
+  (LUX_VPART[jung]||[]).forEach(part=>{
+    luxPushJamo(out, LUX_V[part[0]], luxSubBox(vb, part[1], part[2], part[3], part[4]), sl, w*0.92, opt);
+  });
+}
+function luxSylParts(ch){
+  const code=ch.charCodeAt(0)-0xAC00; if(code<0||code>11171) return null;
+  return {ini:Math.floor(code/588), jung:Math.floor((code%588)/28), fin:code%28};
+}
+/* 한 음절을 박스(box: x,y,w,h) 안에 필기체로 기록, 완성된 조각 배열 반환 */
+function luxBuildSyllable(ch, box, sl, w){
+  const pt=luxSylParts(ch); if(!pt) return null;
+  const out=[];
+  const vk=LUX_VK[pt.jung], hasFin=pt.fin>0;
+  const top=hasFin?0.6:1.0;
+  let iniBox, vBox, fBox=null;
+  if(vk==='v'){
+    iniBox={x:box.x+box.w*0.02, y:box.y+box.h*0.05, w:box.w*0.56, h:box.h*0.86*top};
+    vBox={x:box.x+box.w*0.52, y:box.y-box.h*0.03, w:box.w*0.48, h:box.h*1.06*top};
+    if(hasFin) fBox={x:box.x+box.w*0.14, y:box.y+box.h*0.62, w:box.w*0.66, h:box.h*0.42};
+  } else if(vk==='h'){
+    iniBox={x:box.x+box.w*0.14, y:box.y+box.h*0.02, w:box.w*0.72, h:box.h*0.52*top};
+    vBox={x:box.x+box.w*0.04, y:box.y+box.h*0.46*top, w:box.w*0.92, h:box.h*0.52*top};
+    if(hasFin) fBox={x:box.x+box.w*0.16, y:box.y+box.h*0.62, w:box.w*0.68, h:box.h*0.42};
+  } else {
+    iniBox=hasFin?{x:box.x+box.w*0.02, y:box.y+box.h*0.0, w:box.w*0.5, h:box.h*0.38}
+                 :{x:box.x+box.w*0.02, y:box.y+box.h*0.0, w:box.w*0.5, h:box.h*0.52};
+    vBox=hasFin?{x:box.x+box.w*0.0, y:box.y+box.h*0.28, w:box.w*1.0, h:box.h*0.42}
+               :{x:box.x+box.w*0.0, y:box.y+box.h*0.40, w:box.w*1.0, h:box.h*0.64};
+    if(hasFin) fBox={x:box.x+box.w*0.08, y:box.y+box.h*0.61, w:box.w*0.6, h:box.h*0.43};
+  }
+  const wo=w;
+  luxPushConsonant(out, LUX_INI[pt.ini], iniBox, sl, wo);
+  if(vk==='hv'){ luxPushVowel(out, pt.jung, vBox, sl, wo); }
+  else luxPushVowel(out, pt.jung, vBox, sl, wo);
+  if(fBox && LUX_FIN_SIMPLE[pt.fin]) luxPushConsonant(out, LUX_FIN_SIMPLE[pt.fin], fBox, sl, wo*0.88);
+  return out.length?out:null;
+}
+/* 필압 스트로크 → 점밀 폴리라인 (Catmull-Rom, [x,y,1]은 꺾임) */
+function luxDense(pts, step){
+  const p=[]; pts.forEach(q=>{ p.push([q[0],q[1]]); if(q[2]) p.push([q[0],q[1]]); });
+  const out=[];
+  if(p.length===1){ out.push([p[0][0],p[0][1]]); return out; }
+  for(let i=0;i<p.length-1;i++){
+    const p0=p[Math.max(0,i-1)], p1=p[i], p2=p[i+1], p3=p[Math.min(p.length-1,i+2)];
+    const d=Math.hypot(p2[0]-p1[0],p2[1]-p1[1]); const n=Math.max(1,Math.min(80,Math.ceil(d/step)));
+    for(let j=0;j<n;j++){ const t=j/n, t2=t*t, t3=t2*t;
+      const x=0.5*((2*p1[0])+(-p0[0]+p2[0])*t+(2*p0[0]-5*p1[0]+4*p2[0]-p3[0])*t2+(-p0[0]+3*p1[0]-3*p2[0]+p3[0])*t3);
+      const y=0.5*((2*p1[1])+(-p0[1]+p2[1])*t+(2*p0[1]-5*p1[1]+4*p2[1]-p3[1])*t2+(-p0[1]+3*p1[1]-3*p2[1]+p3[1])*t3);
+      out.push([x,y]);
+    }
+  }
+  const L=p[p.length-1]; out.push([L[0],L[1]]);
+  return out;
+}
+/* 만년필 필압: 내려긋는 획은 도톰, 올려긋는 획은 가늘게 + 끝으로 갈수록 가늘어지는 테이퍼 */
+function luxInk(ctx, st, pressure){
+  const pts=luxDense(st.pts, st.step||2.2);
+  const n=pts.length; if(!n) return;
+  const cum=new Float32Array(n);
+  for(let i=1;i<n;i++) cum[i]=cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
+  const total=cum[n-1]||1;
+  const rawDir=new Float32Array(n);
+  for(let i=0;i<n;i++){ const a=pts[Math.max(0,i-1)], b=pts[Math.min(n-1,i+1)]; const dd=Math.hypot(b[0]-a[0],b[1]-a[1])||1; rawDir[i]=Math.max(-1,Math.min(1,(b[1]-a[1])/dd)); }
+  const win=Math.max(2,Math.round(n*0.045));
+  const dirS=new Float32Array(n);
+  for(let i=0;i<n;i++){ let s=0,c=0; for(let j=Math.max(0,i-win);j<=Math.min(n-1,i+win);j++){ s+=rawDir[j]; c++; } dirS[i]=s/c; }
+  const p=pressure, w0=st.w, r=new Float32Array(n);
+  for(let i=0;i<n;i++){
+    const s=cum[i]/total;
+    let tp=1;
+    if(st.tin) tp*=0.45+0.55*Math.min(1,s/0.07);
+    if(st.tout){ const q=Math.max(0,Math.min(1,(1-s)/(st.toutLen||0.25))); tp*=0.08+0.92*Math.pow(q,1.2); }
+    if(st.sin){ const q=Math.max(0,Math.min(1,s/(st.sinLen||0.12))); tp*=0.25+0.75*q; }
+    let f=1+p*(0.66*dirS[i]+0.08);
+    if(st.blob) f*=1+0.32*Math.exp(-s*70);
+    f=Math.max(0.3,f);
+    r[i]=Math.max(0.12, 0.5*w0*tp*f);
+  }
+  ctx.beginPath();
+  for(let i=0;i<n-1;i++){
+    const A=pts[i], B=pts[i+1]; const dx=B[0]-A[0], dy=B[1]-A[1]; const d=Math.hypot(dx,dy)||1; const nx=-dy/d, ny=dx/d;
+    const ra=r[i], rb=r[i+1];
+    const q=[[A[0]+nx*ra,A[1]+ny*ra],[B[0]+nx*rb,B[1]+ny*rb],[B[0]-nx*rb,B[1]-ny*rb],[A[0]-nx*ra,A[1]-ny*ra]];
+    let area=0; for(let k=0;k<4;k++){ const a=q[k], b=q[(k+1)%4]; area+=a[0]*b[1]-b[0]*a[1]; }
+    if(area<0) q.reverse();
+    ctx.moveTo(q[0][0],q[0][1]); for(let k=1;k<4;k++) ctx.lineTo(q[k][0],q[k][1]); ctx.closePath();
+  }
+  for(let i=1;i<n-1;i+=2){ ctx.moveTo(pts[i][0]+r[i],pts[i][1]); ctx.arc(pts[i][0],pts[i][1],r[i],0,TAU); }
+  ctx.fill();
+}
+/* 영상 필법의 도입부: 사선 ㄱ 올림 → 꺾어 내리며 6 루프 → 긴 끝선 출구 */
+function luxHero(sty, rnd){
+  const j=()=>(rnd()-0.5)*2;   // -1..1
+  const cX=118+sty.heroDx+j()*8, cY=322+sty.heroDy+j()*10;
+  const R=sty.loopR*(1+j()*0.08);
+  const S0=[cX-R*0.9+j()*10, cY+R*0.86+j()*8];
+  const P=[S0[0]+sty.peakDx*(1+j()*0.06), (sty.peakY||84)+j()*14];
+  const a0=(-78+j()*10)*Math.PI/180;
+  const T=[cX+R*Math.cos(a0), cY+R*Math.sin(a0)];
+  const midUp=[S0[0]+(P[0]-S0[0])*0.46, S0[1]+(P[1]-S0[1])*0.46 + sty.bow*22];
+  const dMid=[P[0]+(T[0]-P[0])*0.5 + (sty.curveDown||0)*18, P[1]+(T[1]-P[1])*0.52 - 10];
+  const pts=[]; pts.push(S0); pts.push(midUp); const pk=[P[0],P[1],1]; pts.push(pk); pts.push(dMid);
+  pts.push(T);
+  const aEnd=a0 - (Math.PI*2*0.72 + j()*0.25);
+  const steps=26;
+  for(let i=1;i<=steps;i++){ const t=i/steps; const a=a0+(aEnd-a0)*t; const rr=R*(1+0.10*t);
+    pts.push([cX+rr*Math.cos(a), cY+rr*Math.sin(a)]); }
+  const a=aEnd;
+  const tan=[Math.sin(a), -Math.cos(a)];   // 각도 감소 방향 접선
+  const exitLen=sty.exitLen*(1+j()*0.12);
+  const Q1=[pts[pts.length-1][0]+tan[0]*exitLen*62, pts[pts.length-1][1]+tan[1]*exitLen*62];
+  const Q2=[Q1[0]+exitLen*80*(1+j()*0.1), Q1[1]+exitLen*22*(1+j()*0.2)];
+  pts.push(Q1); pts.push(Q2);
+  return {stroke:{pts:pts, w:sty.heroW, tin:1, tout:1, toutLen:0.44, blob:1, step:1.9}, exit:Q2, peak:P, loop:{x:cX,y:cY,r:R}};
+}
+function luxConnector(out, from, to, w, bulge){
+  const dx=to[0]-from[0], dy=to[1]-from[1];
+  const c1=[from[0]+dx*0.35, from[1]+dy*0.1+bulge];
+  const c2=[from[0]+dx*0.72, to[1]-dy*0.12-bulge*0.55];
+  out.push({pts:[from, c1, c2, to], w:w, sin:1, tout:1, toutLen:0.35, step:2.2});
+}
+/* 명품 사인 한 장 — 스트로크(논리 좌표 1240×560) + 점 */
+function luxBuild(idx, name, o){
+  const style=['A','B','C','D','E'][idx]||'A';
+  const STY={
+    A:{heroW:9.4, heroDx:0, heroDy:0, peakDx:252, peakY:86, loopR:52, exitLen:1.0, bow:0.5, curveDown:0.3, Hs:226, given:0.68, rise:20, adv:0.92, tail:'flick', gapK:1.0, dots:0, wig:1},
+    B:{heroW:9.8, heroDx:-12, heroDy:6, peakDx:338, peakY:46, loopR:46, exitLen:1.15, bow:0.3, curveDown:0.1, Hs:220, given:0.64, rise:25, adv:0.92, tail:'longup', gapK:1.0, dots:0, wig:1},
+    C:{heroW:9.0, heroDx:4, heroDy:-4, peakDx:236, peakY:92, loopR:55, exitLen:0.9, bow:0.6, curveDown:0.5, Hs:222, given:0.66, rise:17, adv:0.92, tail:'underline', gapK:1.0, dots:0, wig:1},
+    D:{heroW:8.6, heroDx:-8, heroDy:8, peakDx:206, peakY:104, loopR:40, exitLen:0.8, bow:0.7, curveDown:0.6, Hs:248, given:0.54, rise:8, adv:0.8, tail:'short', gapK:0.82, dots:0, wig:0.5},
+    E:{heroW:9.0, heroDx:6, heroDy:-4, peakDx:244, peakY:82, loopR:60, exitLen:1.0, bow:0.9, curveDown:0.8, Hs:224, given:0.7, rise:16, adv:0.9, tail:'round', gapK:1.0, dots:1, wig:1}
+  };
+  const sty=STY[style];
+  const rnd=rngSeed((hashStr(String(name)+'|'+style+'|'+(o.seed|0))>>>0)||7);
+  const j=()=>(rnd()-0.5)*2;
+  const sl=+o.slant, tailAmt=+o.tail, press=+o.pressure;
+  const strokes=[], dots=[];
+  const chars=[...String(name||'').trim()].filter(c=>c.charCodeAt(0)>=0xAC00&&c.charCodeAt(0)<=0xD7A3);
+  const hero=luxHero(sty, rnd);
+  strokes.push(hero.stroke);
+  if(!chars.length) return {strokes:strokes, dots:dots, empty:true};
+  // 성씨(첫 음절) 크게, 이름 음절은 점점 작게 · 우상향
+  const pencil=[];
+  const Hs=sty.Hs, baseCy=252;
+  const surW=Hs*0.92;
+  const surX=hero.peak[0]+52;
+  const surBox={x:surX, y:baseCy-Hs/2, w:surW, h:Hs};
+  const surSt=luxBuildSyllable(chars[0], surBox, sl, 9.0);
+  let prevEnd=hero.exit, prevBox=surBox;
+  const flow=[];
+  if(surSt){ flow.push({st:surSt, box:surBox}); prevEnd=surSt[surSt.length-1].pts.slice(-1)[0]; }
+  let cx=surX+surW*sty.adv+26;
+  for(let i=1;i<chars.length;i++){
+    const Hg=Hs*sty.given*(1-i*0.035);
+    const Wg=Hg*0.9;
+    const cy=baseCy-4-(i-1)*sty.rise;
+    const bx={x:cx, y:cy-Hg/2, w:Wg, h:Hg};
+    const st0=luxBuildSyllable(chars[i], bx, sl, 9.0*Math.pow(sty.given,0.55));
+    if(st0){ flow.push({st:st0, box:bx}); prevEnd=st0[st0.length-1].pts.slice(-1)[0]; prevBox=bx; }
+    cx=bx.x+Wg*sty.adv+4+sty.gapK*4;
+  }
+  // 연결 흘림선 + 음절 스트로크
+  flow.forEach((f,fi)=>{
+    const start=f.st[0].pts[0];
+    if(fi===0) luxConnector(strokes, hero.exit, start, 3.3, 16+sty.gapK*4);
+    else {
+      const pe=flow[fi-1].st[flow[fi-1].st.length-1].pts.slice(-1)[0];
+      if(sty.dots && fi===flow.length-1) luxLoopConnector(strokes, pe, start, 2.9, 18, sty);
+      else luxConnector(strokes, pe, start, 3.2, 14);
+    }
+    f.st.forEach(s=>strokes.push(s));
+  });
+  // 끝선(피니시)
+  const E=prevEnd, L=tailAmt;
+  const lastBox=prevBox;
+  if(sty.tail==='flick'){
+    const pts=[E,[E[0]+16,E[1]-3],[E[0]+34+L*46,E[1]-44-L*30],[E[0]+52+L*66,E[1]-102-L*46]];
+    strokes.push({pts:pts,w:6.4,tin:0,sin:1,sinLen:0.1,tout:1,toutLen:0.62,step:2.0});
+    dots.push({x:pts[3][0]+13+L*8, y:pts[3][1]-2-L*6, r:5.4, rot:-0.5});
+  } else if(sty.tail==='longup'){
+    const pts=[E,[E[0]+26,E[1]+10],[E[0]+64+L*72,E[1]-96-L*68],[E[0]+96+L*118,E[1]-206-L*96]];
+    strokes.push({pts:pts,w:6.8,tin:0,sin:1,sinLen:0.08,tout:1,toutLen:0.72,step:1.9});
+    dots.push({x:pts[3][0]+14+L*10, y:pts[3][1]-4-L*8, r:5.6, rot:-0.55});
+  } else if(sty.tail==='underline'){
+    const yb=baseCy+Hs*0.56;
+    const xl=90+(1-L)*120;
+    const pts=[E,[E[0]+26,E[1]+22],[E[0]+34,yb-26],[E[0]-30,yb+4],[lastBox.x+lastBox.w*0.3,yb+16],[lastBox.x-60,yb+14],[(lastBox.x-60+xl)*0.5,yb+8],[xl+70,yb-2],[xl,yb-30]];
+    strokes.push({pts:pts,w:6.8,tin:1,sin:1,sinLen:0.03,tout:1,toutLen:0.2,step:2.2});
+    dots.push({x:E[0]+22, y:E[1]-14, r:5.4, rot:-0.4});
+  } else if(sty.tail==='short'){
+    const pts=[E,[E[0]+16,E[1]-2],[E[0]+30+L*22,E[1]-26-L*8],[E[0]+38+L*26,E[1]-50-L*10]];
+    strokes.push({pts:pts,w:6.2,tin:0,sin:1,sinLen:0.1,tout:1,toutLen:0.6,step:2.0});
+    dots.push({x:pts[3][0]+11, y:pts[3][1]+4, r:5.0, rot:-0.5});
+  } else { // round
+    const pts=[E,[E[0]+18,E[1]+16],[E[0]+46+L*22,E[1]+14],[E[0]+62+L*40,E[1]-12],[E[0]+54+L*44,E[1]-40],[E[0]+26+L*44,E[1]-38],[E[0]+22+L*44,E[1]-12],[E[0]+48+L*50,E[1]+2],[E[0]+66+L*56,E[1]-6]];
+    strokes.push({pts:pts,w:6.2,tin:0,sin:1,sinLen:0.08,tout:1,toutLen:0.35,step:2.0});
+    dots.push({x:pts[pts.length-1][0]+12, y:pts[pts.length-1][1]-8, r:5.2, rot:-0.5});
+  }
+  return {strokes:strokes, dots:dots};
+}
+function luxLoopConnector(out, from, to, w, bulge, sty){
+  const dx=to[0]-from[0], dy=to[1]-from[1];
+  const mx=from[0]+dx*0.5, my=from[1]+dy*0.5+bulge*0.4;
+  const r=Math.min(22, Math.max(12, Math.hypot(dx,dy)*0.22));
+  const pts=[from,[from[0]+dx*0.25,from[1]+bulge*0.6],[mx-r*0.6,my-r*0.8],[mx-r,my+r*0.1],[mx-r*0.4,my+r*0.95],[mx+r*0.5,my+r*0.6],[mx+r*0.5,my-r*0.4],[mx+r*0.05,my-r*0.5],[mx-r*0.15,my-r*0.05],to];
+  out.push({pts:pts, w:w, sin:1, tout:1, toutLen:0.3, step:2.0});
+}
+
+let luxCache=new Map();
+function luxCacheKey(idx,k){
+  const o=S.lux||LUX_DEF;
+  return idx+'|'+k+'|'+S.user+'|'+S.color+'|'+o.slant+'|'+o.pressure+'|'+o.tail+'|'+(o.dot?1:0)+'|'+(o.seed|0);
+}
+function luxSelectedIdx(){ return (S.sel&&S.sel.kind==='lux')?S.sel.idx:((S.lux&&S.lux.sel)||0); }
+function makeLuxeSignature(idx,k){
+  const chars=[...String(S.user||'').trim()].filter(c=>c.charCodeAt(0)>=0xAC00&&c.charCodeAt(0)<=0xD7A3);
+  if(!chars.length) return makeSignature(String(S.user||'').trim()||'서명',CURS,700,{rot:-0.05,skew:0.1},k);
+  const key=luxCacheKey(idx,k);
+  const hit=luxCache.get(key); if(hit) return hit;
+  const sc=2.4, W=1240, H=560;
+  const c=document.createElement('canvas'); c.width=Math.round(W*sc); c.height=Math.round(H*sc);
+  const g=c.getContext('2d'); g.scale(sc,sc);
+  const o=S.lux||LUX_DEF;
+  const sig=luxBuild(idx, S.user, o);
+  g.fillStyle=S.color; g.strokeStyle=S.color;
+  sig.strokes.forEach(st=>{ g.fillStyle=S.color; luxInk(g, st, +o.pressure); });
+  if(o.dot){ sig.dots.forEach(d=>{ g.fillStyle=S.color; g.beginPath(); g.ellipse(d.x,d.y,d.r*1.3,d.r,d.rot||0,0,TAU); g.fill(); }); }
+  const bb=cropAlpha(c);
+  if(!bb){ const e=document.createElement('canvas'); e.width=e.height=Math.round(20*k); return e; }
+  const pad=10, cw=bb.w+pad*2, ch=bb.h+pad*2;
+  const f=Math.min(190/cw,100/ch,0.5);
+  const out=document.createElement('canvas'); out.width=Math.max(2,Math.round(cw*f*k)); out.height=Math.max(2,Math.round(ch*f*k));
+  const og=out.getContext('2d'); og.imageSmoothingEnabled=true; og.imageSmoothingQuality='high';
+  og.drawImage(c,bb.x,bb.y,bb.w,bb.h,pad*f*k,pad*f*k,bb.w*f*k,bb.h*f*k);
+  if(luxCache.size>200) luxCache.clear();
+  luxCache.set(key,out);
+  return out;
+}
+
 /* ================= 항목 렌더링 ================= */
 function renderItem(kind,idx,k){
   if(kind==='seal') return makeStamp(idx,S.user,k);
   if(kind==='ks'){ const e=KSIGNS[idx]; return makeSignature(S.user,stackFor('ks',e.f),e.w,e,k); }
+  if(kind==='lux') return makeLuxeSignature(idx,k);
   if(kind==='es'){ const e=ESIGNS[idx]; return makeSignature(engText(idx),stackFor('es',e.f),e.w,e,k); }
   if(kind==='my') return makeCustom(idx,k);
   return makeFieldSeal(kind,k);
@@ -873,6 +1219,7 @@ function renderItem(kind,idx,k){
 function labelOf(kind,idx){
   if(kind==='seal') return '도장 '+(idx+1)+' · '+STAMPS[idx].n;
   if(kind==='ks') return '한글 서명 '+(idx+1)+' · '+KSIGNS[idx].n;
+  if(kind==='lux') return '명품 사인 '+(idx+1)+' · '+LUX[idx].n+' ('+LUX[idx].tag+')';
   if(kind==='es') return '영문 서명 '+(idx+1)+' · '+ESIGNS[idx].n;
   if(kind==='my'){ const r=S.custom[idx]; return r?r.name:'내 서명'; }
   return kind==='agent'?'현장대리인 직인':'현장소장 직인';
@@ -880,6 +1227,7 @@ function labelOf(kind,idx){
 function fileLabel(kind,idx){
   if(kind==='seal') return '도장'+(idx+1);
   if(kind==='ks') return '한글서명'+(idx+1);
+  if(kind==='lux') return '명품사인_'+(['A','B','C','D','E'][idx]||'A');
   if(kind==='es') return '영문서명'+(idx+1);
   if(kind==='my'){ const r=S.custom[idx]; return (r?r.name:'내서명').replace(/[\\/:*?"<>|\s]+/g,'_'); }
   return kind==='agent'?'현장대리인직인':'현장소장직인';
@@ -901,6 +1249,7 @@ function doRender(){
   let h='';
   STAMPS.forEach((s,i)=>{ h+=card('seal',i,(i+1)+'. '+s.n); }); $('gSeal').innerHTML=h;
   h=''; KSIGNS.forEach((s,i)=>{ h+=card('ks',i,'서명 '+(i+1)+' · '+s.n); }); $('gKs').innerHTML=h;
+  h=''; LUX.forEach((s,i)=>{ h+=card('lux',i,s.n); }); if($('gLux')) $('gLux').innerHTML=h;
   h=''; ESIGNS.forEach((s,i)=>{ h+=card('es',i,s.n); }); $('gEs').innerHTML=h;
   $('gField').innerHTML=card('agent',0,'현장대리인')+card('director',0,'현장소장');
   h=''; S.custom.forEach((r,i)=>{ h+=myCard(i); }); $('gMy').innerHTML=h;
@@ -927,6 +1276,16 @@ function mergeState(p){
   const base=JSON.parse(JSON.stringify(DEF));
   Object.keys(p||{}).forEach(k=>{ base[k]=p[k]; });
   base.fo=Object.assign({seal:'',ks:'',es:''},p&&p.fo); base.engNames=p&&p.engNames||{};
+  base.lux=Object.assign(JSON.parse(JSON.stringify(DEF.lux)),p&&p.lux);
+  base.lux.slant=Math.max(0.04,Math.min(0.56,+base.lux.slant||0.28));
+  base.lux.pressure=Math.max(0,Math.min(1,+base.lux.pressure));
+  if(isNaN(+base.lux.pressure)) base.lux.pressure=0.75;
+  base.lux.tail=Math.max(0,Math.min(1,+base.lux.tail||0));
+  base.lux.dot=base.lux.dot!==false;
+  base.lux.seed=(+base.lux.seed||0)%1000;
+  base.pad=Object.assign({},DEF.pad,p&&p.pad);
+  base.pad.fp=base.pad.fp!==false;
+  if(['off','video','lux'].indexOf(base.pad.guide)<0) base.pad.guide='off';
   base.sel=(p&&p.sel&&p.sel.kind)?p.sel:{kind:'seal',idx:0};
   base.custom=Array.isArray(p&&p.custom)?p.custom.filter(x=>x&&x.id&&x.url&&x.name):[];
   if(!Array.isArray(base.userNames)||!base.userNames.length) base.userNames=DEF.userNames.slice();
@@ -935,6 +1294,7 @@ function mergeState(p){
   if(base.fieldNames.indexOf(base.field)<0) base.field=base.fieldNames[0];
   if(base.sel.kind==='seal'&&base.sel.idx>=STAMPS.length) base.sel.idx=0;
   if(base.sel.kind==='ks'&&base.sel.idx>=KSIGNS.length) base.sel.idx=0;
+  if(base.sel.kind==='lux'&&base.sel.idx>=LUX.length) base.sel.idx=0;
   if(base.sel.kind==='es'&&base.sel.idx>=ESIGNS.length) base.sel.idx=0;
   if(base.sel.kind==='my'&&base.sel.idx>=base.custom.length) base.sel={kind:'seal',idx:0};
   if(base.theme!=='light') base.theme='dark';
@@ -1004,6 +1364,13 @@ function syncControls(){
   $('centerFs').value=S.centerFs; $('centerFsVal').textContent=S.centerFs;
   $('outerFs').value=S.outerFs; $('outerFsVal').textContent=S.outerFs;
   $('expScale').value=String(S.expScale); $('expBg').value=S.expBg; $('prevBg').value=S.prevBg; $('printMm').value=String(S.printMm);
+  const lx=S.lux||LUX_DEF;
+  if($('luxSlant')){ $('luxSlant').value=lx.slant; $('luxSlantVal').textContent=(+lx.slant).toFixed(2);
+    $('luxPressure').value=Math.round(lx.pressure*100); $('luxPressureVal').textContent=Math.round(lx.pressure*100);
+    $('luxTail').value=Math.round(lx.tail*100); $('luxTailVal').textContent=Math.round(lx.tail*100);
+    $('luxDot').checked=lx.dot!==false; $('luxSeedVal').textContent=(lx.seed|0); }
+  if($('padFp')) $('padFp').checked=S.pad.fp!==false;
+  if($('padGuide')) $('padGuide').value=S.pad.guide||'off';
   buildFontUI();
 }
 function fullRefresh(){ syncControls(); ensureFonts().then(schedRender); render(); }
@@ -1028,8 +1395,8 @@ function bind(){
   $('expBg').onchange=change(e=>{ S.expBg=e.target.value; });
   $('prevBg').onchange=change(e=>{ S.prevBg=e.target.value; });
   $('printMm').onchange=change(e=>{ S.printMm=+e.target.value; });
-  const gclick=e=>{ const b=e.target.closest('.gcard'); if(!b) return; S.sel={kind:b.dataset.kind,idx:+b.dataset.idx}; persist(); render(); };
-  ['gSeal','gKs','gEs','gField'].forEach(id=>{ $(id).onclick=gclick; });
+  const gclick=e=>{ const b=e.target.closest('.gcard'); if(!b) return; S.sel={kind:b.dataset.kind,idx:+b.dataset.idx}; if(b.dataset.kind==='lux') S.lux.sel=+b.dataset.idx; persist(); render(); redrawPad(); };
+  ['gSeal','gKs','gLux','gEs','gField'].forEach(id=>{ $(id).onclick=gclick; });
   $('gMy').onclick=e=>{
     const d=e.target.closest('.gdel'); if(d){ removeCustom(+d.dataset.del); return; }
     const b=e.target.closest('.gcard'); if(!b) return; S.sel={kind:'my',idx:+b.dataset.idx}; persist(); render();
@@ -1039,10 +1406,20 @@ function bind(){
   $('confirmOkBtn').onclick=()=>{ $('modalConfirm').classList.remove('open'); const cb=confirmCb; confirmCb=null; if(cb) cb(); };
   $('confirmCancelBtn').onclick=()=>{ $('modalConfirm').classList.remove('open'); confirmCb=null; };
   $('padWidth').oninput=()=>{ $('padWidthVal').textContent=$('padWidth').value; };
+  // 명품 사인 옵션
+  const luxChange=()=>{ S.lux.slant=+$('luxSlant').value; S.lux.pressure=(+$('luxPressure').value)/100; S.lux.tail=(+$('luxTail').value)/100; S.lux.dot=$('luxDot').checked;
+    $('luxSlantVal').textContent=(+S.lux.slant).toFixed(2); $('luxPressureVal').textContent=Math.round(S.lux.pressure*100); $('luxTailVal').textContent=Math.round(S.lux.tail*100);
+    persist(); schedRender(); redrawPad(); };
+  ['luxSlant','luxPressure','luxTail'].forEach(id=>{ const el=$(id); if(el) el.addEventListener('input',luxChange); });
+  if($('luxDot')) $('luxDot').addEventListener('change',luxChange);
+  // 손글씨 패드 옵션
+  if($('padFp')) $('padFp').addEventListener('change',()=>{ S.pad.fp=$('padFp').checked; persist(); });
+  if($('padGuide')) $('padGuide').addEventListener('change',()=>{ S.pad.guide=$('padGuide').value; persist(); const st=$('padSteps'); if(st) st.classList.toggle('on',S.pad.guide!=='off'); redrawPad(); });
   // 탭 (모바일)
   document.querySelectorAll('.tabbtn').forEach(b=>{ b.onclick=()=>setTab(b.dataset.tab); });
 }
 window.toggleTheme=function(){ S.theme=S.theme==='dark'?'light':'dark'; syncControls(); persist(); };
+window.luxShuffle=function(){ S.lux.seed=((S.lux.seed|0)+1)%1000; if($('luxSeedVal')) $('luxSeedVal').textContent=S.lux.seed; persist(); render(); redrawPad(); toast('다른 필체를 뽑았습니다 (변형 시드 '+S.lux.seed+')'); };
 
 /* ================= 탭 (모바일) ================= */
 const TABS=['seal','sign','field','set'];
@@ -1075,8 +1452,38 @@ function setupPad(){
   padW=rect.width; padH=rect.height;
   redrawPad();
 }
+/* 필압(가변 굵기) 스트로크: 점마다 너비 w를 가진 pts를 리본으로 채운다 */
+function padInk(g, pts){
+  const n=pts.length; if(!n) return;
+  if(n===1){ g.beginPath(); g.arc(pts[0].x,pts[0].y,Math.max(0.5,(pts[0].w||g.lineWidth)/2),0,TAU); g.fill(); return; }
+  const D=[];
+  for(let i=0;i<n-1;i++){
+    const p0=pts[Math.max(0,i-1)], p1=pts[i], p2=pts[i+1], p3=pts[Math.min(n-1,i+2)];
+    const d=Math.hypot(p2.x-p1.x,p2.y-p1.y); const k=Math.max(1,Math.min(28,Math.ceil(d/3)));
+    for(let j=0;j<k;j++){ const t=j/k, t2=t*t, t3=t2*t;
+      const x=0.5*((2*p1.x)+(-p0.x+p2.x)*t+(2*p0.x-5*p1.x+4*p2.x-p3.x)*t2+(-p0.x+3*p1.x-3*p2.x+p3.x)*t3);
+      const y=0.5*((2*p1.y)+(-p0.y+p2.y)*t+(2*p0.y-5*p1.y+4*p2.y-p3.y)*t2+(-p0.y+3*p1.y-3*p2.y+p3.y)*t3);
+      D.push([x,y,Math.max(0.35,((p1.w||g.lineWidth)*(1-t)+(p2.w||g.lineWidth)*t)/2)]);
+    }
+  }
+  const L=pts[n-1]; D.push([L.x,L.y,Math.max(0.35,(L.w||g.lineWidth)/2)]);
+  const m=D.length;
+  g.beginPath();
+  for(let i=0;i<m-1;i++){
+    const A=D[i], B=D[i+1]; const dx=B[0]-A[0], dy=B[1]-A[1]; const d=Math.hypot(dx,dy)||1; const nx=-dy/d, ny=dx/d;
+    const ra=A[2], rb=B[2];
+    const q=[[A[0]+nx*ra,A[1]+ny*ra],[B[0]+nx*rb,B[1]+ny*rb],[B[0]-nx*rb,B[1]-ny*rb],[A[0]-nx*ra,A[1]-ny*ra]];
+    let area=0; for(let c=0;c<4;c++){ const a=q[c], b=q[(c+1)%4]; area+=a[0]*b[1]-b[0]*a[1]; }
+    if(area<0) q.reverse();
+    g.moveTo(q[0][0],q[0][1]); for(let c=1;c<4;c++) g.lineTo(q[c][0],q[c][1]); g.closePath();
+  }
+  for(let i=1;i<m-1;i+=2){ g.moveTo(D[i][0]+D[i][2],D[i][1]); g.arc(D[i][0],D[i][1],D[i][2],0,TAU); }
+  g.fill();
+}
 function drawStrokes(g,strokes){
   strokes.forEach(st=>{
+    const varw=st.pts.length>1 && st.pts[0].w!=null;
+    if(varw){ padInk(g, st.pts); return; }
     g.lineWidth=st.w;
     if(st.pts.length===1){ g.beginPath(); g.arc(st.pts[0].x,st.pts[0].y,st.w/2,0,TAU); g.fill(); return; }
     g.beginPath(); g.moveTo(st.pts[0].x,st.pts[0].y);
@@ -1084,14 +1491,58 @@ function drawStrokes(g,strokes){
     const L=st.pts[st.pts.length-1]; g.lineTo(L.x,L.y); g.stroke();
   });
 }
+/* 따라 쓰기 가이드 (반투명 안내선 — padStrokes에 들어가지 않으므로 저장 이미지에 절대 섞이지 않음) */
+function drawPadGuide(g){
+  const mode=(S.pad&&S.pad.guide)||'off';
+  const stp=$('padSteps'); if(stp) stp.classList.toggle('on',mode!=='off');
+  if(mode==='off'||!padW) return;
+  const w=padW, h=padH;
+  g.save();
+  if(mode==='lux'){
+    const idx=luxSelectedIdx();
+    const sig=luxBuild(idx,S.user,S.lux);
+    const Wl=1240, Hl=560, m=8;
+    const sc=Math.min((w-m*2)/Wl,(h-m*2-12)/Hl);
+    const ox=(w-Wl*sc)/2, oy=(h-Hl*sc)/2+5;
+    g.save(); g.translate(ox,oy); g.scale(sc,sc);
+    g.globalAlpha=0.30; g.fillStyle='#2563EB';
+    sig.strokes.forEach(s=>luxInk(g,s,+S.lux.pressure));
+    if(S.lux.dot) sig.dots.forEach(d=>{ g.beginPath(); g.ellipse(d.x,d.y,d.r*1.3,d.r,d.rot||0,0,TAU); g.fill(); });
+    g.restore();
+    g.globalAlpha=0.95; g.fillStyle='#1D4ED8'; g.font='700 11px sans-serif'; g.textAlign='left'; g.textBaseline='top';
+    g.fillText('밑그림 · '+LUX[idx].n+' ('+LUX[idx].tag+')', 8, 6);
+  } else {
+    g.strokeStyle='#3B6ED6'; g.fillStyle='#3B6ED6'; g.lineCap='round'; g.lineJoin='round';
+    g.globalAlpha=0.42; g.lineWidth=Math.max(2.4,h*0.024);
+    // ① 사선 ㄱ 올림
+    g.beginPath(); g.moveTo(w*0.07,h*0.86); g.quadraticCurveTo(w*0.16,h*0.52,w*0.31,h*0.15); g.stroke();
+    g.beginPath(); g.moveTo(w*0.31,h*0.15); g.lineTo(w*0.27,h*0.21); g.moveTo(w*0.31,h*0.15); g.lineTo(w*0.245,h*0.175); g.stroke();
+    // ② 내려와 6 루프
+    g.beginPath(); g.moveTo(w*0.31,h*0.15); g.quadraticCurveTo(w*0.25,h*0.44,w*0.175,h*0.55); g.stroke();
+    g.beginPath(); g.arc(w*0.175,h*0.66,h*0.11,-Math.PI*0.72,Math.PI*1.32); g.stroke();
+    // ③ 끝선 길게 연결
+    g.beginPath(); g.moveTo(w*0.265,h*0.71); g.quadraticCurveTo(w*0.40,h*0.62,w*0.54,h*0.42); g.stroke();
+    g.beginPath(); g.moveTo(w*0.54,h*0.42); g.lineTo(w*0.50,h*0.44); g.moveTo(w*0.54,h*0.42); g.lineTo(w*0.505,h*0.48); g.stroke();
+    // ④ 나머지 이름 흘림 + 점(.)
+    g.beginPath(); g.moveTo(w*0.58,h*0.40); g.bezierCurveTo(w*0.66,h*0.20,w*0.73,h*0.46,w*0.81,h*0.30); g.bezierCurveTo(w*0.85,h*0.22,w*0.86,h*0.36,w*0.905,h*0.26); g.stroke();
+    g.beginPath(); g.arc(w*0.936,h*0.19,Math.max(1.8,h*0.024),0,TAU); g.fill();
+    g.globalAlpha=0.95; g.font='700 11px sans-serif'; g.textBaseline='middle';
+    g.textAlign='left';  g.fillText('① ㄱ 올림', w*0.20, h*0.085);
+    g.textAlign='left';  g.fillText('② 6 루프', w*0.045, h*0.94);
+    g.textAlign='left';  g.fillText('③ 끝선', w*0.40, h*0.74);
+    g.textAlign='right'; g.fillText('④ 이름 + 점(.)', w*0.965, h*0.10);
+  }
+  g.restore();
+}
 function redrawPad(){
   const cv=$('pad'); if(!cv||!cv.width||!padW) return;
   const g=cv.getContext('2d');
   g.setTransform(padDpr,0,0,padDpr,0,0);
   g.clearRect(0,0,padW,padH);
+  drawPadGuide(g);
   g.strokeStyle=S.color||'#dc2626'; g.fillStyle=S.color||'#dc2626'; g.lineCap='round'; g.lineJoin='round';
   drawStrokes(g,padStrokes);
-  const hint=$('padHint'); if(hint) hint.style.display=padStrokes.length?'none':'flex';
+  const hint=$('padHint'); if(hint) hint.style.display=(padStrokes.length||((S.pad&&S.pad.guide)||'off')!=='off')?'none':'flex';
   const pwv=$('padWidthVal'); if(pwv&&$('padWidth')) pwv.textContent=$('padWidth').value;
 }
 function padPos(e){ const r=$('pad').getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top}; }
@@ -1100,7 +1551,7 @@ window.padClear=function(){ if(!padStrokes.length) return; padStrokes=[]; redraw
 window.padAdd=function(){
   if(!padStrokes.length){ toast('먼저 서명을 그려 주세요.'); return; }
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
-  padStrokes.forEach(st=>st.pts.forEach(p=>{ const r=st.w/2+4; if(p.x-r<x0)x0=p.x-r; if(p.y-r<y0)y0=p.y-r; if(p.x+r>x1)x1=p.x+r; if(p.y+r>y1)y1=p.y+r; }));
+  padStrokes.forEach(st=>st.pts.forEach(p=>{ const r=(p.w!=null?p.w/2:st.w/2)+4; if(p.x-r<x0)x0=p.x-r; if(p.y-r<y0)y0=p.y-r; if(p.x+r>x1)x1=p.x+r; if(p.y+r>y1)y1=p.y+r; }));
   x0=Math.max(0,x0-6); y0=Math.max(0,y0-6); x1=Math.min(padW,x1+6); y1=Math.min(padH,y1+6);
   const cw=Math.max(4,x1-x0), ch=Math.max(4,y1-y0);
   const sc=Math.min(3,1400/cw);
@@ -1118,10 +1569,29 @@ window.padAdd=function(){
   cv.addEventListener('pointerdown',e=>{
     if(e.pointerType==='mouse' && e.button!==0) return;
     e.preventDefault(); try{ cv.setPointerCapture(e.pointerId); }catch(err){}
-    padDrawing=true; padCur={w:+$('padWidth').value||5, pts:[padPos(e)]}; padStrokes.push(padCur); redrawPad();
+    const w0=+$('padWidth').value||5, fp=!!(S.pad&&S.pad.fp!==false);
+    padDrawing=true; const p=padPos(e);
+    padCur={w:w0, pts:[{x:p.x,y:p.y,t:e.timeStamp,w:fp?w0*0.72:w0}]}; padStrokes.push(padCur); redrawPad();
   });
-  cv.addEventListener('pointermove',e=>{ if(!padDrawing||!padCur) return; e.preventDefault(); padCur.pts.push(padPos(e)); redrawPad(); });
-  const end=()=>{ padDrawing=false; padCur=null; };
+  cv.addEventListener('pointermove',e=>{
+    if(!padDrawing||!padCur) return; e.preventDefault();
+    const p=padPos(e), a=padCur.pts[padCur.pts.length-1];
+    const d=Math.hypot(p.x-a.x,p.y-a.y);
+    if(d<0.6) return;
+    const fp=!!(S.pad&&S.pad.fp!==false), w0=padCur.w;
+    let w=w0;
+    if(fp){
+      const dt=Math.max(4,e.timeStamp-(a.t||e.timeStamp));
+      const v=d/dt;                       // px/ms — 빠른 획은 가늘게, 느린/꺾는 구간은 도톰하게
+      const f=Math.max(0.42,Math.min(1.5,1.5-0.78*Math.min(1.7,v)));
+      w=a.w*0.62 + (w0*f)*0.38;
+    }
+    padCur.pts.push({x:p.x,y:p.y,t:e.timeStamp,w:w}); redrawPad();
+  });
+  const end=()=>{
+    if(padCur && padCur.pts.length>2){ const P=padCur.pts, n=P.length; for(let i=0;i<3;i++){ const k=n-1-i; if(k>0 && P[k].w!=null) P[k].w*=[0.86,0.66,0.45][i]; } }
+    padDrawing=false; padCur=null; redrawPad();
+  };
   cv.addEventListener('pointerup',end); cv.addEventListener('pointercancel',end);
   cv.addEventListener('lostpointercapture',end);
 })();
@@ -1242,7 +1712,7 @@ window.printSheet=function(){
   const add=(kind,idx,wide)=>{ const url=renderItem(kind,idx,4).toDataURL('image/png');
     const st=wide?'width:'+(mm*2)+'mm;height:auto':'width:'+mm+'mm;height:'+mm+'mm';
     h+='<div class="pitem"><img src="'+url+'" style="'+st+'"><div>'+esc(labelOf(kind,idx))+'</div></div>'; };
-  STAMPS.forEach((s,i)=>add('seal',i,false)); KSIGNS.forEach((s,i)=>add('ks',i,true)); ESIGNS.forEach((s,i)=>add('es',i,true));
+  STAMPS.forEach((s,i)=>add('seal',i,false)); KSIGNS.forEach((s,i)=>add('ks',i,true)); LUX.forEach((s,i)=>add('lux',i,true)); ESIGNS.forEach((s,i)=>add('es',i,true));
   S.custom.forEach((r,i)=>add('my',i,(r.type==='draw'||r.w/r.h>2.1)));
   add('agent',0,false); add('director',0,false); h+='</div>'; box.innerHTML=h;
   setTimeout(()=>window.print(),150);

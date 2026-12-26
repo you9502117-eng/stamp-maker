@@ -1,4 +1,4 @@
-const CACHE_NAME = 'stamp-maker-pwa-v1';
+const CACHE_NAME = 'stamp-maker-pwa-v2';
 const ASSETS = [
   './',
   './index.html',

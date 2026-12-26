@@ -1,0 +1,1285 @@
+<!doctype html>
+<html lang="ko" data-theme="dark" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>전자도장 · 서명 생성기</title>
+<meta name="theme-color" content="#0A0B0F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="전자도장">
+<meta name="application-name" content="전자도장">
+<meta name="description" content="도장 20종 · 한글 서명 10종 · 영문 서명 8종 · 현장 직인 · 손글씨 서명 · 스캔 도장 배경 제거 — 인터넷 없이 내 기기에서만 동작 (오프라인 PWA)">
+<!-- PWA:HEAD-START -->
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<!-- PWA:HEAD-END -->
+<!-- 웹폰트: 인터넷이 있으면 자동 적용, 없으면 PC에 설치된 폰트로 자동 대체 (화면은 항상 뜸) -->
+<link rel="stylesheet" media="print" onload="this.media='all';window.__onFontCss&&window.__onFontCss()" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Black+Han+Sans&family=Nanum+Myeongjo:wght@400;700;800&family=Song+Myung&family=Jua&family=Do+Hyeon&family=Hahmlet:wght@400;700;900&family=Gugi&family=Nanum+Brush+Script&family=East+Sea+Dokdo&family=Yeon+Sung&family=Noto+Serif+KR:wght@400;700;900&family=Gasoek+One&family=Sunflower:wght@300;500;700&family=Bagel+Fat+One&family=Stylish&display=swap">
+<link rel="stylesheet" media="print" onload="this.media='all';window.__onFontCss&&window.__onFontCss()" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@300;400;700&family=Nanum+Pen+Script&family=Hi+Melody&family=Poor+Story&family=Single+Day&family=Dokdo&family=Kirang+Haerang&family=Gamja+Flower&display=swap">
+<link rel="stylesheet" media="print" onload="this.media='all';window.__onFontCss&&window.__onFontCss()" href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;700&family=Pacifico&family=Courgette&family=Marck+Script&family=Great+Vibes&family=Dancing+Script:wght@400;700&family=Allura&family=Kaushan+Script&display=swap">
+<style>
+:root{
+  --bg:#0A0B0F; --surface:#13161E; --surface2:#1A1F2B; --line:#262B38; --line2:#2D3548;
+  --accent:#60A5FA; --royal:#3B6ED6; --royal2:#1E3361;
+  --text:#F8FAFC; --muted:#94A3B8; --dim:#64748B;
+  --ok:#34D399; --warn:#FBBF24; --bad:#F87171;
+  --grad:linear-gradient(135deg,#3B6ED6,#2563EB 52%,#60A5FA);
+  --hero:linear-gradient(155deg,#3B6ED6 0%,#1E3361 58%,#101A30 100%);
+  --shadow:0 12px 30px rgba(0,0,0,.42);
+  --glow:radial-gradient(circle at 50% 10%,rgba(30,51,97,.58),transparent 62%);
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR",sans-serif;
+  --thumb:#F8FAFC; --chk1:#e6ebf4; --chk2:#ffffff;
+  --glass:rgba(19,22,30,.94); --modal:#111520;
+}
+[data-theme="light"]{
+  --bg:#EEF3FB; --surface:#FFFFFF; --surface2:#F3F6FC; --line:#DCE4F2; --line2:#C9D5EA;
+  --accent:#2563EB; --text:#0F172A; --muted:#52617E; --dim:#8291AB;
+  --shadow:0 10px 26px rgba(20,40,120,.10);
+  --glow:radial-gradient(circle at 50% 8%,rgba(59,130,246,.18),transparent 62%);
+  --hero:linear-gradient(155deg,#2563EB 0%,#1E3361 62%,#101A30 100%);
+  --thumb:#FFFFFF; --chk1:#dfe5ef; --chk2:#ffffff;
+  --glass:rgba(255,255,255,.94); --modal:#FFFFFF;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.45;min-height:100vh;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;background:var(--glow);pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1;max-width:1000px;margin:0 auto;padding:10px 12px calc(98px + env(safe-area-inset-bottom))}
+
+/* 8칸 진행 막대 */
+.segbar{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:0 0 10px}
+.segbar span{height:4px;border-radius:99px;background:#252A36;transition:background .25s}
+.segbar span.on{background:linear-gradient(90deg,var(--royal),var(--accent))}
+[data-theme="light"] .segbar span{background:#D6DFEF}
+
+/* Hero */
+.hero{position:relative;overflow:hidden;background:var(--hero);border:1px solid rgba(96,165,250,.34);border-radius:20px;padding:14px 15px 13px;margin-bottom:10px;box-shadow:0 14px 34px rgba(5,10,25,.5)}
+.hero::after{content:"";position:absolute;width:230px;height:230px;right:-80px;top:-100px;border-radius:50%;background:radial-gradient(circle,rgba(147,197,253,.28),transparent 70%);pointer-events:none}
+.hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;position:relative;z-index:1}
+.hero-brand{display:flex;gap:11px;align-items:center;min-width:0}
+.emblem{flex:0 0 auto;width:46px;height:46px;border-radius:14px;background:rgba(10,16,35,.45);border:1px solid rgba(147,197,253,.4);display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 14px rgba(96,165,250,.25)}
+.hero h1{margin:0;font-size:19px;font-weight:800;letter-spacing:-.02em;color:#fff}
+.hero-sub{margin:3px 0 0;font-size:11.5px;color:rgba(226,236,255,.84);line-height:1.4}
+.hero-tools{display:flex;align-items:center;gap:6px;flex:0 0 auto}
+.hero-idx{font-family:var(--mono);font-size:11px;color:#DBEAFE;background:rgba(10,11,15,.4);padding:5px 8px;border-radius:99px;border:1px solid rgba(255,255,255,.16);white-space:nowrap}
+.hbtn{width:36px;height:36px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:rgba(10,11,15,.35);color:#fff;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:inherit;padding:0}
+.hbtn:active{transform:scale(.95)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;position:relative;z-index:1}
+.chip{font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:99px;background:rgba(10,11,15,.42);color:#DBEAFE;border:1px solid rgba(147,197,253,.3);white-space:nowrap}
+
+/* KPI */
+.kpis{display:grid;grid-template-columns:1.3fr 1fr .75fr .7fr;gap:7px;margin-bottom:10px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:8px 10px;min-width:0}
+.kpi .k{font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .v{font-family:var(--mono);font-size:13px;font-weight:700;margin-top:2px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .v.ac{color:var(--accent);font-family:var(--sans);font-size:12.5px}
+
+/* Layout */
+.col-left,.col-right{min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow);min-width:0}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:11px;flex-wrap:wrap}
+.card h2{margin:0;font-size:14.5px;font-weight:800;display:flex;align-items:center;gap:8px;letter-spacing:-.01em}
+.num{font-family:var(--mono);font-size:10.5px;font-weight:700;color:var(--accent);background:rgba(96,165,250,.12);border:1px solid rgba(96,165,250,.32);padding:2px 7px;border-radius:8px;line-height:1.5;white-space:nowrap}
+.card-note{font-size:11px;color:var(--dim);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+
+/* 컨트롤 */
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.row:last-child{margin-bottom:0}
+.row>.grow{flex:1;min-width:120px}
+label.lb{display:block;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:4px}
+select,input[type=text]{width:100%;padding:9px 11px;border-radius:11px;border:1px solid var(--line2);background:var(--surface2);color:var(--text);font-size:13px;font-family:inherit;outline:none;min-height:38px}
+select:focus,input[type=text]:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(96,165,250,.2)}
+input[type=range]{width:100%;accent-color:var(--accent);height:24px}
+input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px}
+input[type=color]{width:38px;height:32px;padding:2px;border:1px solid var(--line2);border-radius:9px;background:var(--surface2);cursor:pointer}
+.btn{border:0;border-radius:999px;padding:9px 15px;font-size:12.5px;font-weight:800;cursor:pointer;font-family:inherit;color:#fff;background:var(--grad);box-shadow:0 4px 14px rgba(59,110,214,.35);white-space:nowrap;min-height:38px;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.btn:hover{filter:brightness(1.08)}
+.btn:active{transform:scale(.97)}
+.btn.sub{background:var(--surface2);color:var(--text);box-shadow:none;border:1px solid var(--line2)}
+.btn.ok{background:linear-gradient(135deg,#2563EB,#3B82F6 55%,#60A5FA);box-shadow:0 4px 14px rgba(37,99,235,.4)}
+.btn.warn{background:linear-gradient(135deg,#D97706,#FBBF24);box-shadow:0 4px 14px rgba(217,119,6,.3)}
+.btn.danger{background:linear-gradient(135deg,#DC2626,#F87171);box-shadow:0 4px 14px rgba(220,38,38,.3)}
+.btn.sm{padding:6px 11px;font-size:11.5px;min-height:32px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.colors{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cdot{width:30px;height:30px;border-radius:50%;border:3px solid transparent;cursor:pointer;box-shadow:0 0 0 1px var(--line2);transition:.12s}
+.cdot.on{border-color:var(--surface);box-shadow:0 0 0 2px var(--accent),0 0 14px rgba(96,165,250,.55)}
+.note{font-size:11px;color:var(--muted);line-height:1.55}
+.sec-title{font-size:12px;font-weight:800;color:var(--muted);margin:12px 0 8px;display:flex;align-items:center;gap:6px}
+.sec-title:first-child{margin-top:0}
+.flist{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.fitem{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surface2);border:1px solid var(--line);border-radius:11px;padding:7px 11px;font-size:12px}
+.fitem button{border:0;background:none;color:var(--bad);cursor:pointer;font-size:14px;padding:2px 6px}
+
+/* 갤러리 */
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.gcard{position:relative;background:var(--surface2);border:1.5px solid var(--line);border-radius:14px;padding:6px 4px 6px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font-family:inherit;color:var(--text);transition:.12s;min-width:0}
+.gcard:hover{border-color:var(--accent);transform:translateY(-1px)}
+.gcard.on{border-color:var(--accent);background:rgba(96,165,250,.12);box-shadow:0 0 0 3px rgba(96,165,250,.18)}
+.thumb{width:70px;height:70px;background:var(--thumb);border-radius:10px;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:0 0 auto}
+.thumb img{max-width:100%;max-height:100%;object-fit:contain}
+.gcard span{font-size:10.5px;font-weight:700;text-align:center;line-height:1.25;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gcard.on span{color:var(--accent)}
+.gdel{position:absolute;top:-7px;right:-7px;width:23px;height:23px;border-radius:50%;border:1px solid var(--line2);background:#1F2430;color:var(--bad);font-size:10px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;z-index:2}
+[data-theme="light"] .gdel{background:#fff}
+
+/* 미리보기 */
+.pv{border-radius:16px;border:1px dashed var(--line2);min-height:230px;display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto;background-color:#fff}
+.pv.chk{background-image:linear-gradient(45deg,var(--chk1) 25%,transparent 25%,transparent 75%,var(--chk1) 75%),linear-gradient(45deg,var(--chk1) 25%,transparent 25%,transparent 75%,var(--chk1) 75%);background-size:18px 18px;background-position:0 0,9px 9px;background-color:var(--chk2)}
+.pv.white{background:#fff}
+.pv.dark{background:#1b1f2a}
+.pv img{max-width:100%;max-height:300px;object-fit:contain}
+.pv-row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:11px}
+.pv-btns{display:flex;gap:6px;flex-wrap:wrap}
+
+/* 손글씨 서명 패드 */
+.padwrap{position:relative;border-radius:14px;border:1px dashed var(--line2);background:#F8FAFC;overflow:hidden;height:190px}
+#pad{display:block;width:100%;height:100%;cursor:crosshair;touch-action:none}
+.padhint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#94A3B8;font-size:12.5px;font-weight:600;pointer-events:none}
+.padrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+
+/* 스캔 도장 가져오기 */
+#scanPanel{display:none;margin-top:10px;background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:11px}
+.scanprev-wrap{border-radius:12px;background:#fff;border:1px dashed var(--line2);display:flex;align-items:center;justify-content:center;padding:8px;min-height:80px;margin:8px 0}
+#scanPrev{max-width:100%;max-height:140px;display:none}
+.scanrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+/* 모달 */
+.modal{position:fixed;inset:0;background:rgba(4,6,12,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:100;display:none;align-items:flex-end;justify-content:center;padding:12px 10px calc(12px + env(safe-area-inset-bottom))}
+.modal.open{display:flex}
+.mbox{background:var(--modal);border:1px solid rgba(96,165,250,.35);border-radius:22px;max-width:460px;width:100%;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.65);max-height:88vh;overflow-y:auto}
+.mbox h3{margin:0 0 12px;font-size:15px;font-weight:800}
+.mlist{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:6px;margin:10px 0;padding:8px;background:var(--surface2);border-radius:12px;border:1px solid var(--line)}
+.mrow{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 11px;font-size:12.5px;font-weight:600}
+.mrow button{border:0;background:none;color:var(--bad);cursor:pointer;font-size:14px}
+.mfoot{display:flex;justify-content:flex-end;gap:8px}
+
+/* 토스트 */
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom));background:rgba(15,23,42,.96);border:1px solid rgba(96,165,250,.4);color:#F8FAFC;padding:10px 16px;border-radius:14px;font-size:12.5px;font-weight:600;z-index:130;box-shadow:0 12px 30px rgba(0,0,0,.5);max-width:calc(100vw - 32px);text-align:center;transition:opacity .3s}
+
+/* 플로팅 필 탭 바 */
+.tabbar-wrap{position:fixed;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:center;padding:0 12px;z-index:60;pointer-events:none}
+.tabbar{pointer-events:auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:100%;max-width:440px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(96,165,250,.28);border-radius:99px;padding:5px;box-shadow:0 10px 30px rgba(0,0,0,.55)}
+.tabbtn{min-height:44px;border:0;border-radius:99px;background:transparent;color:var(--muted);font-family:var(--sans);font-size:12.5px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;padding:0 4px}
+.tabbtn.on{background:linear-gradient(135deg,#3B6ED6,#2563EB);color:#fff;box-shadow:0 4px 12px rgba(37,99,235,.4)}
+
+/* 모바일: 탭별 표시 */
+@media (max-width:1019.98px){
+  .layout{display:flex;flex-direction:column}
+  .col-left,.col-right{display:contents}
+  .card{order:var(--o,9)}
+  [data-tabs]{display:none !important}
+  body[data-tab="seal"] [data-tabs~="seal"],
+  body[data-tab="sign"] [data-tabs~="sign"],
+  body[data-tab="field"] [data-tabs~="field"],
+  body[data-tab="set"] [data-tabs~="set"]{display:block !important}
+  .pv{min-height:170px;padding:12px}
+  .pv img{max-height:34vh}
+  .padwrap{height:172px}
+  .hero h1{font-size:17px}
+  .hero-sub{font-size:11px}
+  .emblem{width:40px;height:40px;border-radius:12px}
+}
+@media (max-width:420px){
+  .kpis{grid-template-columns:1fr 1fr}
+  .grid2{grid-template-columns:1fr}
+  .hero-idx{display:none}
+}
+@media (min-width:1020px){
+  .wrap{max-width:1440px;padding:16px 22px 32px}
+  .layout{display:grid;grid-template-columns:minmax(380px,520px) 1fr;gap:18px;align-items:start}
+  .preview-card{position:sticky;top:14px;z-index:5}
+  .tabbar-wrap{display:none}
+  .toast{bottom:24px}
+  .modal{align-items:center}
+
+  /* 데스크톱에서는 미리보기 카드를 오른쪽 첫 카드로 */
+  .preview-card{order:0}
+}
+@media print{
+  body>*:not(#printSheet){display:none!important}
+  body::before{display:none!important}
+  #printSheet{display:block!important;padding:0;background:#fff;color:#000}
+  .pgrid{display:flex;flex-wrap:wrap;gap:6mm}
+  .pitem{text-align:center;font-size:8pt;page-break-inside:avoid}
+  .pitem img{display:block;margin:0 auto 1mm}
+  .ptitle{font-size:10pt;font-weight:bold;margin:4mm 0 2mm;width:100%;color:#000}
+  @page{margin:10mm}
+}
+#printSheet{display:none}
+</style>
+</head>
+<body data-tab="seal">
+
+<div class="wrap">
+  <div class="segbar" id="segbar" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+
+  <header class="hero">
+    <div class="hero-top">
+      <div class="hero-brand">
+        <div class="emblem" aria-hidden="true">
+          <svg width="30" height="30" viewBox="0 0 48 48" fill="none">
+            <defs><linearGradient id="eg" x1="8" y1="6" x2="40" y2="42" gradientUnits="userSpaceOnUse"><stop stop-color="#93C5FD"/><stop offset="1" stop-color="#3B6ED6"/></linearGradient></defs>
+            <circle cx="24" cy="24" r="19" stroke="url(#eg)" stroke-width="3"/>
+            <circle cx="24" cy="24" r="13.5" stroke="#93C5FD" stroke-width="1.4" opacity=".55"/>
+            <path d="M13 29c4-9 8-1 11-8 2-5 5 7 9 2 1.5-2 2.5-4 3-6" stroke="#E0F2FE" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M17 32.5c5 1.5 11 1.2 15-1" stroke="#60A5FA" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>
+          </svg>
+        </div>
+        <div>
+          <h1>전자도장 · 서명 생성기</h1>
+          <p class="hero-sub">도장 20종 · 한글 서명 10종 · 영문 서명 8종 · 현장 직인 — 인터넷 없이 내 기기에서만 동작</p>
+        </div>
+      </div>
+      <div class="hero-tools">
+        <span class="hero-idx" id="heroIdx">01 / 04</span>
+        <button class="hbtn" id="btnTheme" type="button" onclick="toggleTheme()" title="테마 전환" aria-label="테마 전환">☀</button>
+        <button class="hbtn" type="button" onclick="manualSave()" title="현재 상태 저장" aria-label="현재 상태 저장">💾</button>
+      </div>
+    </div>
+    <div class="chips">
+      <span class="chip">외부 라이브러리 0</span>
+      <span class="chip">PNG 투명 배경</span>
+      <span class="chip">오프라인 PWA</span>
+      <span class="chip">내 기기에만 저장</span>
+    </div>
+  </header>
+
+  <div class="kpis">
+    <div class="kpi"><div class="k">선택 항목</div><div class="v ac" id="kSel">—</div></div>
+    <div class="kpi"><div class="k">저장 크기</div><div class="v" id="kSize">—</div></div>
+    <div class="kpi"><div class="k">저장 배경</div><div class="v" id="kBg">—</div></div>
+    <div class="kpi"><div class="k">인쇄 크기</div><div class="v" id="kPrint">—</div></div>
+  </div>
+
+  <main class="layout">
+    <!-- ========== 왼쪽: 설정 ========== -->
+    <div class="col-left">
+
+      <section class="card" data-tabs="set" style="--o:2">
+        <div class="card-h"><h2><span class="num">01</span>성명 · 도장 공통 설정</h2></div>
+        <div class="row">
+          <div class="grow"><label class="lb" for="userSelect">성명 선택</label><select id="userSelect"></select></div>
+          <button class="btn sub" type="button" onclick="openModal('modalUsers')">⚙ 성명 목록</button>
+        </div>
+        <div class="row">
+          <div class="grow"><label class="lb" for="engInput">영문 표기 직접 입력 (비우면 자동 변환, 정확한 표기는 직접 입력 권장)</label>
+            <input type="text" id="engInput" placeholder="예: Gildong Hong"></div>
+        </div>
+        <div class="row">
+          <div><label class="lb">인주 / 잉크 색상</label>
+            <div class="colors" id="colors">
+              <div class="cdot" data-c="#dc2626" style="background:#dc2626" title="전통 적색"></div>
+              <div class="cdot" data-c="#1d4ed8" style="background:#1d4ed8" title="블루"></div>
+              <div class="cdot" data-c="#111827" style="background:#111827" title="블랙"></div>
+              <input type="color" id="colorCustom" title="직접 선택">
+            </div>
+          </div>
+          <div class="grow"><label class="lb" for="suffixSel">이름 뒤 글자 (도장 전용)</label>
+            <select id="suffixSel"><option value="">없음</option><option value="인">인</option><option value="印">印 (한자)</option></select></div>
+          <div class="grow"><label class="lb" for="orderSel">4글자 배열</label>
+            <select id="orderSel"><option value="ltr">가로읽기 (좌→우)</option><option value="trad">전통 (우→좌 세로)</option></select></div>
+        </div>
+        <div class="grid2">
+          <div><label class="lb" for="lineW">도장 테두리 굵기: <b id="lineWVal">1.0</b>배</label>
+            <input type="range" id="lineW" min="0.6" max="1.8" step="0.1"></div>
+          <div style="display:flex;align-items:flex-end;padding-bottom:8px">
+            <label style="font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px"><input type="checkbox" id="textureChk"> 인주 번짐 질감</label></div>
+        </div>
+      </section>
+
+      <section class="card" data-tabs="set" style="--o:3">
+        <div class="card-h"><h2><span class="num">02</span>도장 전용 폰트 · 내 폰트 추가</h2></div>
+        <div class="note" style="margin-bottom:10px">스타일마다 어울리는 폰트가 기본 지정되어 있습니다. 웹폰트는 온라인일 때 Google Fonts에서 불러오고, 오프라인이면 PC에 설치된 폰트(바탕 · 궁서 등)로 자동 대체됩니다. 아래에서 <b>전체 일괄 변경</b>하거나, PC의 폰트 파일(.ttf .otf .woff .woff2)을 불러와 쓸 수 있습니다. (불러온 폰트는 이 브라우저에 보관)</div>
+        <div class="grid2">
+          <div><label class="lb" for="foSeal">도장 폰트 일괄</label><select id="foSeal"></select></div>
+          <div><label class="lb" for="foKs">한글 서명 폰트 일괄</label><select id="foKs"></select></div>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <div class="grow"><label class="lb" for="foEs">영문 서명 폰트 일괄</label><select id="foEs"></select></div>
+          <label class="btn sub" style="cursor:pointer;margin-top:16px">＋ 내 폰트 불러오기<input type="file" accept=".ttf,.otf,.woff,.woff2" style="display:none" onchange="addUserFont(event)"></label>
+        </div>
+        <div class="flist" id="userFontList"></div>
+      </section>
+
+      <section class="card" data-tabs="field" style="--o:2">
+        <div class="card-h"><h2><span class="num">03</span>현장명 · 현장 직인 (360도 회전 문구)</h2></div>
+        <div class="row">
+          <div class="grow"><label class="lb" for="fieldSelect">현장명 선택</label><select id="fieldSelect"></select></div>
+          <button class="btn sub" type="button" onclick="openModal('modalFields')">⚙ 현장명 목록</button>
+        </div>
+        <div class="grid2">
+          <div><label class="lb" for="agentLang">현장대리인 표기</label><select id="agentLang"><option value="kr">한글</option><option value="hanja">한자</option></select></div>
+          <div><label class="lb" for="directorLang">현장소장 표기</label><select id="directorLang"><option value="kr">한글</option><option value="hanja">한자</option></select></div>
+          <div><label class="lb" for="centerFs">중앙 글자 크기: <b id="centerFsVal">22</b>px</label><input type="range" id="centerFs" min="14" max="36"></div>
+          <div><label class="lb" for="outerFs">외곽 글자 크기: <b id="outerFsVal">11</b>px</label><input type="range" id="outerFs" min="8" max="16"></div>
+        </div>
+      </section>
+
+      <section class="card" data-tabs="set" style="--o:4">
+        <div class="card-h"><h2><span class="num">04</span>출력 설정</h2></div>
+        <div class="grid2">
+          <div><label class="lb" for="expScale">PNG 해상도</label>
+            <select id="expScale"><option value="2">보통 (2배)</option><option value="4">고화질 (4배)</option><option value="6">초고화질 (6배)</option></select></div>
+          <div><label class="lb" for="expBg">PNG 배경</label>
+            <select id="expBg"><option value="transparent">투명</option><option value="white">흰색</option></select></div>
+          <div><label class="lb" for="prevBg">미리보기 배경</label>
+            <select id="prevBg"><option value="chk">체크무늬(투명 확인)</option><option value="white">흰색</option><option value="dark">어두운색</option></select></div>
+          <div><label class="lb" for="printMm">일람표 인쇄 크기</label>
+            <select id="printMm"><option value="15">도장 15mm</option><option value="20">도장 20mm</option><option value="25">도장 25mm</option><option value="30">도장 30mm</option><option value="40">도장 40mm</option></select></div>
+        </div>
+        <div class="row" style="margin-top:10px"><button class="btn sub" type="button" onclick="printSheet()">🖨 전체 일람표 인쇄</button>
+          <span class="note">현재 성명의 도장 · 서명 · 직인 전체를 한 장에 인쇄합니다.</span></div>
+      </section>
+    </div>
+
+    <!-- ========== 오른쪽: 미리보기 + 갤러리 ========== -->
+    <div class="col-right">
+
+      <section class="card preview-card" data-tabs="seal sign field" style="--o:1">
+        <div class="card-h">
+          <h2><span class="num">PV</span>선택한 도장 · 서명</h2>
+          <span class="card-note" id="pvLabel"></span>
+        </div>
+        <div class="pv chk" id="pvBox"><img id="pvImg" alt="미리보기"></div>
+        <div class="pv-row">
+          <span class="note" id="pvInfo"></span>
+          <div class="pv-btns">
+            <button class="btn sub" type="button" onclick="copyImage()">📋 이미지 복사</button>
+            <button class="btn ok" type="button" onclick="downloadImage()">⬇ PNG 저장</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" data-tabs="seal" style="--o:6">
+        <div class="card-h"><h2><span class="num">A</span>도장 스타일 20종</h2><span class="card-note">클릭하여 선택</span></div>
+        <div class="gal" id="gSeal"></div>
+      </section>
+
+      <section class="card" data-tabs="seal" style="--o:7">
+        <div class="card-h"><h2><span class="num">B</span>사진 · 스캔 도장 가져오기</h2><span class="card-note">밝은 종이 배경 자동 제거</span></div>
+        <div class="note" style="margin-bottom:10px">종이에 찍은 도장을 사진으로 찍거나 스캔해서 불러오면, 밝은 배경을 지우고 잉크 부분만 남겨 투명 PNG 도장으로 만들어 드립니다. (그림자가 있으면 임계값을 낮춰 보세요.)</div>
+        <label class="btn sub" style="cursor:pointer">📷 사진 · 스캔 불러오기<input type="file" id="scanFile" accept="image/*" style="display:none" onchange="scanPick(event)"></label>
+        <div id="scanPanel">
+          <div class="grid2">
+            <div><label class="lb" for="scanThr">배경 제거 임계값: <b id="scanThrVal">190</b></label><input type="range" id="scanThr" min="110" max="245" value="190" oninput="scanThrInput()"></div>
+            <div><label class="lb" for="scanMode">잉크 색상</label><select id="scanMode" onchange="scanModeChange()"><option value="ink">현재 인주 색으로 통일</option><option value="keep">원본 색 유지</option></select></div>
+          </div>
+          <div class="scanprev-wrap"><canvas id="scanPrev"></canvas></div>
+          <div class="row" style="margin-bottom:0;justify-content:space-between">
+            <span class="note" id="scanInfo"></span>
+            <div class="pv-btns">
+              <button class="btn sub sm" type="button" onclick="scanCancel()">취소</button>
+              <button class="btn sm" type="button" onclick="scanAdd()">＋ 도장으로 추가</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" data-tabs="sign" style="--o:6">
+        <div class="card-h"><h2><span class="num">C</span>한글 서명 — 테두리 없음</h2><span class="card-note">여백 자동 맞춤</span></div>
+        <div class="gal" id="gKs"></div>
+      </section>
+
+      <section class="card" data-tabs="sign" style="--o:7">
+        <div class="card-h"><h2><span class="num">D</span>영문 서명 — 자동 맞춤</h2><span class="card-note">글자 잘림 없음</span></div>
+        <div class="gal" id="gEs"></div>
+      </section>
+
+      <section class="card" data-tabs="sign" style="--o:8">
+        <div class="card-h"><h2><span class="num">E</span>내 손글씨 서명 — 직접 그리기</h2><span class="card-note">손 · 마우스로 그대로</span></div>
+        <div class="padwrap" id="padWrap"><canvas id="pad"></canvas><div class="padhint" id="padHint">여기에 서명을 그려 주세요</div></div>
+        <div class="padrow">
+          <label class="lb" style="margin:0" for="padWidth">펜 굵기 <b id="padWidthVal">5</b></label>
+          <input type="range" id="padWidth" min="2" max="12" value="5" style="flex:1;min-width:110px">
+          <button class="btn sub sm" type="button" onclick="padUndo()">↶ 되돌리기</button>
+          <button class="btn sub sm" type="button" onclick="padClear()">지우기</button>
+          <button class="btn sm" type="button" onclick="padAdd()">＋ 서명으로 추가</button>
+        </div>
+        <div class="note" style="margin-top:8px">펜 색은 <b>인주 / 잉크 색상</b> 설정을 따릅니다(설정 탭에서 바꿀 수 있음). 추가한 서명은 아래 ‘내 서명 · 도장’에 저장됩니다.</div>
+      </section>
+
+      <section class="card" data-tabs="seal sign" style="--o:9">
+        <div class="card-h"><h2><span class="num">MY</span>내 서명 · 도장 (직접 추가)</h2><span class="card-note">이 기기에만 저장</span></div>
+        <div class="gal" id="gMy"></div>
+        <div class="note" id="myEmpty">아직 없습니다. 서명은 ‘서명’ 탭에서 직접 그리거나, 도장은 ‘도장’ 탭에서 사진 · 스캔으로 가져올 수 있습니다.</div>
+      </section>
+
+      <section class="card" data-tabs="field" style="--o:6">
+        <div class="card-h"><h2><span class="num">F</span>현장 직인</h2><span class="card-note">현장명이 가장자리에 360도 회전</span></div>
+        <div class="gal" id="gField"></div>
+      </section>
+
+      <section class="card" data-tabs="set" style="--o:5">
+        <div class="card-h"><h2><span class="num">DATA</span>저장 · 백업 · 설치</h2><span class="card-note">이 브라우저에만 보관</span></div>
+        <div class="row">
+          <button class="btn" type="button" onclick="manualSave()">💾 저장</button>
+          <button class="btn sub" type="button" onclick="continueWork()">📂 이어가기</button>
+          <button class="btn sub" type="button" onclick="exportBackup()">⬇ 백업(JSON)</button>
+          <label class="btn sub" style="cursor:pointer">⬆ 복원<input type="file" accept=".json" style="display:none" onchange="importBackup(event)"></label>
+          <button class="btn danger" type="button" onclick="resetAll()">↺ 초기화</button>
+          <button class="btn ok" type="button" id="btnInstall" style="display:none" onclick="installApp()">⬇ 이 앱 설치하기</button>
+        </div>
+        <div class="note" style="margin-top:10px">설정 · 성명 · 현장명 · 내 폰트 · 직접 그린 서명과 스캔 도장은 이 브라우저(로컬 저장소 · IndexedDB)에만 남고 외부로 전송되지 않습니다. 백업(JSON) 파일에는 직접 그린 서명 · 스캔 도장 이미지와 설정이 담기며, 내 폰트 파일은 포함되지 않습니다. 다른 기기로 옮길 때는 백업(JSON)으로 복원하세요.</div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<!-- 플로팅 필 탭 바 (모바일) -->
+<nav class="tabbar-wrap" aria-label="하단 메뉴">
+  <div class="tabbar">
+    <button class="tabbtn on" type="button" data-tab="seal" onclick="setTab('seal')">🔴 도장</button>
+    <button class="tabbtn" type="button" data-tab="sign" onclick="setTab('sign')">✍ 서명</button>
+    <button class="tabbtn" type="button" data-tab="field" onclick="setTab('field')">🏗 직인</button>
+    <button class="tabbtn" type="button" data-tab="set" onclick="setTab('set')">⚙ 설정</button>
+  </div>
+</nav>
+
+<!-- 모달: 성명 -->
+<div class="modal" id="modalUsers" role="dialog" aria-modal="true"><div class="mbox">
+  <h3>👥 성명 목록 관리</h3>
+  <div class="row" style="margin:0"><input type="text" id="newUser" placeholder="추가할 성명 (예: 김철수)" class="grow" onkeydown="if(event.key==='Enter')addUser()"><button class="btn" type="button" onclick="addUser()">추가</button></div>
+  <div class="mlist" id="userList"></div>
+  <div class="mfoot"><button class="btn sub" type="button" onclick="closeModal('modalUsers')">닫기</button></div>
+</div></div>
+<!-- 모달: 현장 -->
+<div class="modal" id="modalFields" role="dialog" aria-modal="true"><div class="mbox">
+  <h3>🏗 현장명 목록 관리</h3>
+  <div class="row" style="margin:0"><input type="text" id="newField" placeholder="추가할 현장명" class="grow" onkeydown="if(event.key==='Enter')addField()"><button class="btn warn" type="button" onclick="addField()">추가</button></div>
+  <div class="mlist" id="fieldList"></div>
+  <div class="mfoot"><button class="btn sub" type="button" onclick="closeModal('modalFields')">닫기</button></div>
+</div></div>
+<!-- 모달: 확인 -->
+<div class="modal" id="modalConfirm" role="dialog" aria-modal="true"><div class="mbox">
+  <h3>확인</h3>
+  <p class="note" id="confirmMsg" style="font-size:13px;color:var(--text);margin:0 0 14px"></p>
+  <div class="mfoot"><button class="btn sub" type="button" id="confirmCancelBtn">취소</button><button class="btn danger" type="button" id="confirmOkBtn">확인</button></div>
+</div></div>
+
+<div id="printSheet"></div>
+
+<script>
+(function(){
+'use strict';
+/* ================= 기본값 / 상태 ================= */
+const KEY='SEALGEN2_state', KEY_MANUAL='SEALGEN2_manual', TAU=Math.PI*2;
+const DEF={
+  theme:'dark',
+  userNames:['홍길동','김철수','이영희','박민수'], user:'홍길동', engNames:{},
+  fieldNames:['OO현장 건설공사','테헤란로 오피스 신축공사','한강리버뷰 아파트 현장'], field:'OO현장 건설공사',
+  color:'#dc2626', suffix:'', order:'ltr', lineW:1, texture:false,
+  agentLang:'kr', directorLang:'kr', centerFs:22, outerFs:11,
+  fo:{seal:'',ks:'',es:''},
+  expScale:4, expBg:'transparent', prevBg:'chk', printMm:25,
+  custom:[],
+  sel:{kind:'seal',idx:0}
+};
+let S=JSON.parse(JSON.stringify(DEF));
+let ready=false, userFonts=[], myImgs={}, confirmCb=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ================= 폰트 정의 (PC에 설치된 폰트로 자동 대체) ================= */
+const SANS='"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo","Noto Sans KR",sans-serif';
+const SERIF='"Batang","바탕","Noto Serif KR","AppleMyungjo",serif';
+const F={
+  gowun:{l:'고운바탕',s:'"Gowun Batang","Nanum Myeongjo","나눔명조",'+SERIF},
+  myeongjo:{l:'나눔명조',s:'"Nanum Myeongjo","NanumMyeongjo","나눔명조",'+SERIF},
+  blackhan:{l:'블랙한산스',s:'"Black Han Sans","나눔고딕 ExtraBold","NanumGothic ExtraBold",'+SANS},
+  songmyung:{l:'송명',s:'"Song Myung",'+SERIF},
+  jua:{l:'주아',s:'"Jua",'+SANS},
+  dohyeon:{l:'도현',s:'"Do Hyeon",'+SANS},
+  hahmlet:{l:'함렛',s:'"Hahmlet",'+SERIF},
+  gugi:{l:'구기',s:'"Gugi",'+SANS},
+  brush:{l:'나눔붓글씨',s:'"Nanum Brush Script","Gungsuh","궁서",cursive'},
+  eastsea:{l:'동해독도',s:'"East Sea Dokdo","Gungsuh","궁서",cursive'},
+  yeonsung:{l:'연성',s:'"Yeon Sung",'+SANS},
+  notoserif:{l:'노토세리프',s:'"Noto Serif KR",'+SERIF},
+  gasoek:{l:'가속',s:'"Gasoek One",'+SANS},
+  sunflower:{l:'해바라기',s:'"Sunflower",'+SANS},
+  bagel:{l:'베이글팻',s:'"Bagel Fat One",'+SANS},
+  stylish:{l:'스타일리시',s:'"Stylish",'+SANS},
+  gungsuh:{l:'궁서(PC 기본)',s:'"Gungsuh","궁서","GungsuhChe","궁서체",serif'},
+  batang:{l:'바탕(PC 기본)',s:'"Batang","바탕","BatangChe","바탕체",serif'},
+  penscript:{l:'나눔손글씨 펜',s:'"Nanum Pen Script","Gaegu",'+SANS},
+  gaegu:{l:'개구',s:'"Gaegu",'+SANS},
+  himelody:{l:'하이멜로디',s:'"Hi Melody",'+SANS},
+  poorstory:{l:'푸어스토리',s:'"Poor Story",'+SANS},
+  singleday:{l:'싱글데이',s:'"Single Day",'+SANS},
+  dokdo:{l:'독도',s:'"Dokdo","East Sea Dokdo",'+SANS},
+  kirang:{l:'기랑해랑',s:'"Kirang Haerang",'+SANS},
+  gamja:{l:'감자꽃',s:'"Gamja Flower",'+SANS}
+};
+const CURS='"Segoe Script","Brush Script MT","Lucida Handwriting","Bradley Hand",cursive';
+const EF={
+  caveat:{l:'Caveat',s:'"Caveat",'+CURS},
+  pacifico:{l:'Pacifico',s:'"Pacifico",'+CURS},
+  courgette:{l:'Courgette',s:'"Courgette",'+CURS},
+  marck:{l:'Marck Script',s:'"Marck Script",'+CURS},
+  greatvibes:{l:'Great Vibes',s:'"Great Vibes",'+CURS},
+  dancing:{l:'Dancing Script',s:'"Dancing Script",'+CURS},
+  allura:{l:'Allura',s:'"Allura",'+CURS},
+  kaushan:{l:'Kaushan Script',s:'"Kaushan Script",'+CURS}
+};
+
+/* ================= 도장 20종 ================= */
+// shape: circle|ellipse|square|rect_h|rect_v|octagon / inner: 안쪽 가는 테두리 / filled: 양각(글자 파냄) / layout: h|v|g
+const STAMPS=[
+ {n:'둥근 정석',f:'gowun',w:700,shape:'circle',lw:5,inner:1,layout:'h'},
+ {n:'타원형',f:'myeongjo',w:800,shape:'ellipse',lw:5,layout:'h'},
+ {n:'사각 모던',f:'blackhan',w:400,shape:'square',lw:6,r:14,layout:'h'},
+ {n:'굵은 이중원',f:'songmyung',w:400,shape:'circle',lw:7,inner:1,layout:'h'},
+ {n:'이중 사각 낙관',f:'notoserif',w:900,shape:'square',lw:5,r:4,inner:1,layout:'g'},
+ {n:'세로 직사각',f:'gungsuh',w:700,shape:'rect_v',lw:5,r:6,layout:'v'},
+ {n:'가로 직사각',f:'jua',w:400,shape:'rect_h',lw:5,r:14,layout:'h'},
+ {n:'양각 원',f:'dohyeon',w:400,shape:'circle',filled:1,inner:1,layout:'h'},
+ {n:'양각 사각',f:'gasoek',w:400,shape:'square',filled:1,r:10,layout:'g'},
+ {n:'양각 타원',f:'hahmlet',w:900,shape:'ellipse',filled:1,layout:'h'},
+ {n:'팔각 도장',f:'gugi',w:400,shape:'octagon',lw:5,layout:'h'},
+ {n:'붓글씨 원',f:'brush',w:400,shape:'circle',lw:4,layout:'h'},
+ {n:'각진 낙관',f:'eastsea',w:400,shape:'square',lw:6,r:3,layout:'g'},
+ {n:'모서리 사각',f:'batang',w:700,shape:'square',lw:6,r:2,inner:1,layout:'h'},
+ {n:'둥근 연성',f:'yeonsung',w:400,shape:'circle',lw:5,layout:'h'},
+ {n:'가로 슬림',f:'sunflower',w:700,shape:'rect_h',lw:4,r:6,layout:'h'},
+ {n:'양각 팔각',f:'bagel',w:400,shape:'octagon',filled:1,layout:'g'},
+ {n:'가는 이중원',f:'stylish',w:400,shape:'circle',lw:3,inner:1,layout:'h'},
+ {n:'굵은 이중사각',f:'hahmlet',w:900,shape:'square',lw:6,r:8,inner:1,layout:'g'},
+ {n:'이중 타원',f:'notoserif',w:700,shape:'ellipse',lw:4,inner:1,layout:'h'}
+];
+const BOX={circle:[100,100],ellipse:[104,60],square:[104,104],rect_h:[126,62],rect_v:[64,126],octagon:[96,96]};
+
+/* ================= 한글 서명 (테두리 없음) ================= */
+const KSIGNS=[
+ {n:'펜 서명',f:'penscript',w:400,rot:-0.05,skew:0.08,ul:1,sw:0.012},
+ {n:'붓 서명',f:'brush',w:400,rot:-0.04,skew:0.05,ul:0,sw:0},
+ {n:'동해 서명',f:'eastsea',w:400,rot:-0.06,skew:0.1,ul:1,sw:0},
+ {n:'독도 서명',f:'dokdo',w:400,rot:-0.03,skew:0.06,ul:2,sw:0},
+ {n:'개구 서명',f:'gaegu',w:700,rot:-0.04,skew:0.05,ul:1,sw:0},
+ {n:'멜로디 서명',f:'himelody',w:400,rot:-0.05,skew:0.08,ul:0,sw:0.008},
+ {n:'스토리 서명',f:'poorstory',w:400,rot:-0.03,skew:0.04,ul:1,sw:0.006},
+ {n:'싱글데이 서명',f:'singleday',w:400,rot:-0.06,skew:0.06,ul:0,sw:0},
+ {n:'기랑 서명',f:'kirang',w:400,rot:-0.04,skew:0.05,ul:2,sw:0},
+ {n:'감자꽃 서명',f:'gamja',w:400,rot:-0.05,skew:0.08,ul:1,sw:0.01}
+];
+/* ================= 영문 서명 ================= */
+const ESIGNS=[
+ {n:'Caveat',f:'caveat',w:700,rot:-0.04,skew:0.04,ul:0,sw:0},
+ {n:'Pacifico',f:'pacifico',w:400,rot:-0.04,skew:0,ul:1,sw:0},
+ {n:'Courgette',f:'courgette',w:400,rot:-0.04,skew:0,ul:0,sw:0},
+ {n:'Marck Script',f:'marck',w:400,rot:-0.05,skew:0,ul:1,sw:0},
+ {n:'Great Vibes',f:'greatvibes',w:400,rot:-0.04,skew:0,ul:0,sw:0.004},
+ {n:'Dancing Script',f:'dancing',w:700,rot:-0.05,skew:0,ul:1,sw:0},
+ {n:'Allura',f:'allura',w:400,rot:-0.04,skew:0,ul:0,sw:0.005},
+ {n:'Kaushan Script',f:'kaushan',w:400,rot:-0.05,skew:0,ul:2,sw:0}
+];
+
+/* ================= 폰트 해석 ================= */
+function resolveFont(key){
+  if(!key) return null;
+  if(key.indexOf('U:')===0){ const u=userFonts.find(x=>x.id===key.slice(2)); return u?'"'+u.fam+'",'+SANS:null; }
+  const f=F[key]||EF[key]; return f?f.s:null;
+}
+function stackFor(group,defKey){
+  const r=resolveFont(S.fo[group]); if(r) return r;
+  return (F[defKey]||EF[defKey]).s;
+}
+let fontTimer=null;
+function schedRender(){ clearTimeout(fontTimer); fontTimer=setTimeout(render,120); }
+async function ensureFonts(){
+  if(!document.fonts||!document.fonts.load) return;
+  const jobs=new Set();
+  STAMPS.forEach(s=>jobs.add(s.w+' 40px '+stackFor('seal',s.f)));
+  KSIGNS.forEach(s=>jobs.add(s.w+' 40px '+stackFor('ks',s.f)));
+  ESIGNS.forEach(s=>jobs.add(s.w+' 40px '+stackFor('es',s.f)));
+  jobs.add('600 12px "Noto Sans KR",'+SANS);
+  const all=[...jobs].map(j=>document.fonts.load(j,'홍길동현장Aa').catch(()=>{}));
+  await Promise.race([Promise.all(all),new Promise(r=>setTimeout(r,5000))]);
+}
+window.__onFontCss=function(tryN){
+  tryN=tryN||0;
+  if(tryN>40) return;
+  ensureFonts().then(schedRender);
+  // 웹폰트 CSS가 늦게 도착하면 다시 시도
+  setTimeout(()=>{ if(document.fonts && document.fonts.status && document.fonts.status!=='loaded') window.__onFontCss(tryN+1); else schedRender(); }, 400);
+};
+
+/* ================= IndexedDB (내 폰트 보관) ================= */
+const FontDB={
+  open(){ return new Promise((res,rej)=>{ try{ const q=indexedDB.open('SEALGEN2_fonts',1);
+    q.onupgradeneeded=()=>q.result.createObjectStore('f',{keyPath:'id'});
+    q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error);}catch(e){rej(e);} }); },
+  async all(){ try{ const db=await this.open(); return await new Promise((res,rej)=>{ const r=db.transaction('f').objectStore('f').getAll(); r.onsuccess=()=>res(r.result||[]); r.onerror=()=>rej(r.error); }); }catch(e){ return []; } },
+  async put(rec){ try{ const db=await this.open(); await new Promise((res,rej)=>{ const t=db.transaction('f','readwrite'); t.objectStore('f').put(rec); t.oncomplete=res; t.onerror=()=>rej(t.error); }); return true; }catch(e){ return false; } },
+  async del(id){ try{ const db=await this.open(); await new Promise((res,rej)=>{ const t=db.transaction('f','readwrite'); t.objectStore('f').delete(id); t.oncomplete=res; t.onerror=()=>rej(t.error); }); }catch(e){} }
+};
+async function registerFont(rec){
+  const fam='UF_'+rec.id;
+  const ff=new FontFace(fam,rec.buf.slice(0));
+  await ff.load(); document.fonts.add(ff);
+  userFonts.push({id:rec.id,name:rec.name,fam});
+}
+async function loadUserFonts(){
+  const recs=await FontDB.all();
+  for(const r of recs){ try{ await registerFont(r); }catch(e){} }
+}
+window.addUserFont=async function(ev){
+  const file=ev.target.files[0]; ev.target.value=''; if(!file) return;
+  try{
+    const buf=await file.arrayBuffer();
+    const rec={id:'u'+Date.now(),name:file.name.replace(/\.[^.]+$/,''),buf};
+    await registerFont(rec);
+    const ok=await FontDB.put(rec);
+    buildFontUI(); render(); persist();
+    toast(ok?('폰트 추가: '+rec.name):('폰트 적용됨 (이 브라우저에는 보관 실패 — 새로고침 시 다시 불러오세요)'));
+  }catch(e){ toast('폰트 파일을 읽을 수 없습니다.'); }
+};
+window.removeUserFont=async function(id){
+  userFonts=userFonts.filter(x=>x.id!==id);
+  ['seal','ks','es'].forEach(g=>{ if(S.fo[g]==='U:'+id) S.fo[g]=''; });
+  await FontDB.del(id); buildFontUI(); render(); persist();
+};
+
+/* ================= 한글→영문 로마자 ================= */
+const SUR={김:'Kim',이:'Lee',박:'Park',최:'Choi',정:'Jung',강:'Kang',조:'Cho',윤:'Yoon',장:'Jang',임:'Lim',한:'Han',오:'Oh',서:'Seo',신:'Shin',권:'Kwon',황:'Hwang',안:'Ahn',송:'Song',유:'Yoo',류:'Ryu',홍:'Hong',전:'Jeon',고:'Ko',문:'Moon',양:'Yang',손:'Son',배:'Bae',백:'Baek',허:'Heo',남:'Nam',심:'Shim',노:'Noh',하:'Ha',곽:'Kwak',성:'Sung',차:'Cha',주:'Joo',우:'Woo',구:'Koo',민:'Min',나:'Na',진:'Jin',지:'Ji',엄:'Eom',변:'Byun',채:'Chae',원:'Won',천:'Cheon',방:'Bang',공:'Gong',현:'Hyun',함:'Ham',염:'Yeom',여:'Yeo',추:'Choo',도:'Do',소:'So',석:'Seok',선:'Sun',설:'Seol',마:'Ma',길:'Gil',연:'Yeon',위:'Wi',표:'Pyo',명:'Myung',기:'Ki',반:'Ban',왕:'Wang',금:'Geum',옥:'Ok',육:'Yook',인:'In',맹:'Maeng',제:'Je',모:'Mo',탁:'Tak',국:'Kook',어:'Eo',은:'Eun',편:'Pyeon',용:'Yong',예:'Ye',경:'Kyung',봉:'Bong',사:'Sa',부:'Boo'};
+const INI=["g","kk","n","d","tt","r","m","b","pp","s","ss","","j","jj","ch","k","t","p","h"];
+const VOW=["a","ae","ya","yae","eo","e","yeo","ye","o","wa","wae","oe","yo","u","wo","we","wi","yu","eu","ui","i"];
+const FIN=["","k","k","k","n","n","n","t","l","k","m","l","l","l","p","l","m","p","p","t","t","ng","t","t","k","t","p","t"];
+const cap=s=>s?s.charAt(0).toUpperCase()+s.slice(1):s;
+function syl(c){ const code=c.charCodeAt(0)-0xAC00; if(code<0||code>11171) return c; return INI[Math.floor(code/588)]+VOW[Math.floor((code%588)/28)]+FIN[code%28]; }
+function romanize(name,v){
+  const chars=[...String(name).trim()]; if(!chars.length) return '';
+  if(!chars.every(c=>/[가-힣]/.test(c))) return String(name).trim();
+  const parts=chars.map(syl);
+  const sur=SUR[chars[0]]||cap(parts[0]);
+  const giv=parts.slice(1); if(!giv.length) return sur;
+  const given=cap(giv.join(''));
+  const hy=giv.length>1?cap(giv[0])+'-'+giv.slice(1).join(''):given;
+  const ini=giv.map(g=>g.charAt(0).toUpperCase()).join('. ')+'.';
+  const vars=[given+' '+sur, ini+' '+sur, sur+' '+given, hy+' '+sur, sur.toUpperCase()+' '+given];
+  return vars[v%vars.length];
+}
+function engText(v){ const o=(S.engNames[S.user]||'').trim(); return o||romanize(S.user,v); }
+
+/* ================= 도장 그리기 ================= */
+function shapePath(ctx,st,inset){
+  ctx.beginPath();
+  const sh=st.shape;
+  if(sh==='circle'){ ctx.arc(80,80,Math.max(1,74-inset),0,TAU); }
+  else if(sh==='ellipse'){ ctx.ellipse(80,80,Math.max(1,76-inset),Math.max(1,58-inset),0,0,TAU); }
+  else if(sh==='octagon'){ const a=76-inset, R=a/Math.cos(Math.PI/8);
+    for(let i=0;i<8;i++){ const ang=Math.PI/8+i*Math.PI/4; const x=80+R*Math.cos(ang), y=80+R*Math.sin(ang); i?ctx.lineTo(x,y):ctx.moveTo(x,y); } ctx.closePath(); }
+  else{
+    let w,h; if(sh==='square'){w=136;h=136;} else if(sh==='rect_h'){w=150;h=96;} else {w=96;h=150;}
+    const x=80-w/2+inset, y=80-h/2+inset, ww=w-2*inset, hh=h-2*inset, r=Math.max(0,(st.r||8)-inset*0.3);
+    ctx.moveTo(x+r,y); ctx.lineTo(x+ww-r,y); ctx.quadraticCurveTo(x+ww,y,x+ww,y+r);
+    ctx.lineTo(x+ww,y+hh-r); ctx.quadraticCurveTo(x+ww,y+hh,x+ww-r,y+hh);
+    ctx.lineTo(x+r,y+hh); ctx.quadraticCurveTo(x,y+hh,x,y+hh-r);
+    ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
+  }
+}
+function fitLine(ctx,text,font,maxW,maxH,startSize){
+  let size=startSize; ctx.font=font(size);
+  let w=ctx.measureText(text).width;
+  if(w>maxW){ size=size*maxW/w; }
+  return Math.min(size,maxH);
+}
+function drawStampText(ctx,st,chars,box,stack,knock){
+  const bw=box[0], bh=box[1], cx=80, cy=80;
+  const n=chars.length, text=chars.join('');
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  if(knock){ ctx.globalCompositeOperation='destination-out'; ctx.fillStyle='#000'; }
+  const fnt=sz=>st.w+' '+sz+'px '+stack;
+  const put=(ch,x,y,sz)=>{ ctx.font=fnt(sz); ctx.fillText(ch,x,y+sz*0.04); };
+  if(/[A-Za-z0-9]/.test(text)){
+    const words=text.split(/\s+/);
+    if(words.length>=2 && ctx.measureText(text).width>=0){
+      const half=Math.ceil(words.length/2), l1=words.slice(0,half).join(' '), l2=words.slice(half).join(' ');
+      const s1=fitLine(ctx,l1,fnt,bw,bh/2*0.92,bh*0.5), s2=fitLine(ctx,l2||' ',fnt,bw,bh/2*0.92,bh*0.5), s=Math.min(s1,s2);
+      put(l1,cx,cy-s*0.55,s); if(l2) put(l2,cx,cy+s*0.55,s);
+    } else { const s=fitLine(ctx,text,fnt,bw,bh*0.8,bh*0.7); put(text,cx,cy,s); }
+  } else if(n===1){ put(chars[0],cx,cy,Math.min(bw,bh)*0.92); }
+  else {
+    let layout=st.layout||'h';
+    if(layout==='h' && n===4 && st.shape!=='rect_h') layout='g';
+    if(layout==='g' && n!==4) layout=(n<=3?'h':'l2');
+    if(layout==='v' && n>4) layout='l2';
+    if(layout==='h' && n>=5) layout='l2';
+    if(layout==='h'){
+      const size=Math.min(bw/n*0.98,bh*0.92), pitch=size*(n===2?1.04:1);
+      chars.forEach((ch,i)=>put(ch,cx-pitch*(n-1)/2+pitch*i,cy,size));
+    } else if(layout==='v'){
+      const size=Math.min(bh/n*0.98,bw*0.95);
+      chars.forEach((ch,i)=>put(ch,cx,cy-size*(n-1)/2+size*i,size));
+    } else if(layout==='g'){
+      const size=Math.min(bw,bh)/2*0.98, o=size/2;
+      const pos=S.order==='trad'?[[o,-o],[o,o],[-o,-o],[-o,o]]:[[-o,-o],[o,-o],[-o,o],[o,o]];
+      chars.forEach((ch,i)=>put(ch,cx+pos[i][0],cy+pos[i][1],size));
+    } else { // l2
+      const half=Math.ceil(n/2), a=chars.slice(0,half), b=chars.slice(half);
+      const size=Math.min(bw/half*0.98,bh/2*0.98), ph=size;
+      a.forEach((ch,i)=>put(ch,cx-ph*(a.length-1)/2+ph*i,cy-size/2,size));
+      b.forEach((ch,i)=>put(ch,cx-ph*(b.length-1)/2+ph*i,cy+size/2,size));
+    }
+  }
+  if(knock) ctx.globalCompositeOperation='source-over';
+}
+function hashStr(s){ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return h>>>0; }
+function rngSeed(seed){ let a=seed; return ()=>{ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function applyTexture(ctx,seed){
+  const rnd=rngSeed(seed); ctx.save(); ctx.globalCompositeOperation='destination-out'; ctx.fillStyle='#000';
+  for(let i=0;i<170;i++){ ctx.globalAlpha=0.3+rnd()*0.6; ctx.beginPath(); ctx.arc(rnd()*160,rnd()*160,0.3+rnd()*1.1,0,TAU); ctx.fill(); }
+  for(let i=0;i<14;i++){ ctx.globalAlpha=0.2+rnd()*0.3; ctx.beginPath(); ctx.arc(rnd()*160,rnd()*160,1.4+rnd()*2.2,0,TAU); ctx.fill(); }
+  ctx.restore();
+}
+function makeStamp(idx,name,k){
+  const st=STAMPS[idx], c=document.createElement('canvas'); c.width=c.height=Math.round(160*k);
+  const ctx=c.getContext('2d'); ctx.scale(k,k); ctx.lineJoin='round';
+  const color=S.color, lw=(st.lw||5)*S.lineW;
+  ctx.strokeStyle=color; ctx.fillStyle=color;
+  if(st.filled){
+    shapePath(ctx,st,0); ctx.fill();
+    if(st.inner){ ctx.globalCompositeOperation='destination-out'; ctx.lineWidth=1.8*S.lineW; shapePath(ctx,st,5); ctx.stroke(); ctx.globalCompositeOperation='source-over'; }
+  } else {
+    ctx.lineWidth=lw; shapePath(ctx,st,lw/2); ctx.stroke();
+    if(st.inner){ ctx.lineWidth=Math.max(1.4,1.8*S.lineW); shapePath(ctx,st,lw+4.5); ctx.stroke(); }
+  }
+  const b=BOX[st.shape]; const shrink=(lw-5)*1.2+(st.inner?6:0)+(st.filled?4:0);
+  const box=[b[0]-shrink,b[1]-shrink];
+  const chars=[...(String(name||'').trim()+S.suffix)];
+  ctx.fillStyle=color;
+  drawStampText(ctx,st,chars,box,stackFor('seal',st.f),!!st.filled);
+  if(S.texture) applyTexture(ctx,hashStr(name+idx));
+  return c;
+}
+
+/* ================= 서명 (테두리 없음, 잘림 방지 자동 맞춤) ================= */
+function cropAlpha(src){
+  const w=src.width,h=src.height, d=src.getContext('2d').getImageData(0,0,w,h).data;
+  let x0=w,y0=h,x1=-1,y1=-1;
+  for(let y=0;y<h;y++){ const row=y*w*4; for(let x=0;x<w;x++){ if(d[row+x*4+3]>10){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; } } }
+  if(x1<0) return null;
+  return {x:x0,y:y0,w:x1-x0+1,h:y1-y0+1};
+}
+function makeSignature(text,stack,weight,o,k){
+  const W=2600,H=900, c=document.createElement('canvas'); c.width=W; c.height=H;
+  const g=c.getContext('2d');
+  g.fillStyle=S.color; g.strokeStyle=S.color; g.textAlign='center'; g.textBaseline='middle'; g.lineJoin='round'; g.lineCap='round';
+  let size=200; g.font=weight+' '+size+'px '+stack;
+  let tw=g.measureText(text).width;
+  if(tw>2100){ size=Math.floor(size*2100/tw); g.font=weight+' '+size+'px '+stack; tw=g.measureText(text).width; }
+  g.save(); g.translate(W/2,H/2); g.rotate(o.rot||0); g.transform(1,0,o.skew||0,1,0,0);
+  g.fillText(text,0,0);
+  if(o.sw){ g.lineWidth=size*o.sw; g.strokeText(text,0,0); }
+  g.lineWidth=Math.max(3,size*0.028);
+  const x0=-tw/2, x1=tw/2, y=size*0.46;
+  if(o.ul===1){ g.beginPath(); g.moveTo(x0*0.9,y); g.bezierCurveTo(x0*0.4,y+size*0.2,x1*0.3,y-size*0.12,x1*1.02,y+size*0.04); g.stroke(); }
+  else if(o.ul===2){ g.beginPath(); g.moveTo(x0*0.95,y); g.lineTo(x1*1.0,y-size*0.03); g.stroke(); g.lineWidth*=0.6; g.beginPath(); g.moveTo(x0*0.6,y+size*0.1); g.lineTo(x1*0.85,y+size*0.07); g.stroke(); }
+  g.restore();
+  const bb=cropAlpha(c);
+  if(!bb){ const e=document.createElement('canvas'); e.width=e.height=Math.round(20*k); return e; }
+  const pad=size*0.06, cw=bb.w+pad*2, ch=bb.h+pad*2;
+  const f=Math.min(190/cw,100/ch,0.5);
+  const out=document.createElement('canvas'); out.width=Math.max(2,Math.round(cw*f*k)); out.height=Math.max(2,Math.round(ch*f*k));
+  const og=out.getContext('2d'); og.imageSmoothingEnabled=true; og.imageSmoothingQuality='high';
+  og.drawImage(c,bb.x,bb.y,bb.w,bb.h,pad*f*k,pad*f*k,bb.w*f*k,bb.h*f*k);
+  return out;
+}
+
+/* ================= 현장 직인 ================= */
+function makeFieldSeal(kind,k){
+  const hanja=(kind==='agent'?S.agentLang:S.directorLang)==='hanja';
+  const title=kind==='agent'?(hanja?'現場\n代理人':'현장\n대리인'):(hanja?'現場\n所長':'현장\n소장');
+  const cs=+S.centerFs, os=+S.outerFs, fieldName=S.field||'OO현장 건설공사';
+  const c=document.createElement('canvas'); c.width=c.height=Math.round(180*k);
+  const ctx=c.getContext('2d'); ctx.scale(k,k);
+  const cx=90,cy=90; ctx.strokeStyle=S.color; ctx.fillStyle=S.color;
+  ctx.lineWidth=4*S.lineW; ctx.beginPath(); ctx.arc(cx,cy,82,0,TAU); ctx.stroke();
+  ctx.lineWidth=2*S.lineW; ctx.beginPath(); ctx.arc(cx,cy,58,0,TAU); ctx.stroke();
+  ctx.font='600 '+os+'px "Noto Sans KR",'+SANS; ctx.textAlign='center'; ctx.textBaseline='middle';
+  const chars=[...fieldName], R=70, n=chars.length;
+  if(n){ const step=TAU/n; chars.forEach((ch,i)=>{ const a=-Math.PI/2+i*step; ctx.save(); ctx.translate(cx+R*Math.cos(a),cy+R*Math.sin(a)); ctx.rotate(a+Math.PI/2); ctx.fillText(ch,0,0); ctx.restore(); }); }
+  ctx.font='bold '+cs+'px "Noto Sans KR",'+SANS;
+  const lines=title.split('\n'), lh=cs*1.15;
+  ctx.fillText(lines[0],cx,cy-lh/2); ctx.fillText(lines[1],cx,cy+lh/2);
+  return c;
+}
+
+/* ================= 내 서명 · 도장 (직접 그린 서명 / 스캔 도장) ================= */
+function fitCustomLogical(cw,ch,type){
+  let maxW=170,maxH=170;
+  if(type==='draw' || cw/ch>2.1){ maxW=190; maxH=100; }
+  const sc=Math.min(maxW/cw,maxH/ch);
+  return {w:Math.max(2,Math.round(cw*sc)),h:Math.max(2,Math.round(ch*sc))};
+}
+function ensureMyImgs(){
+  const jobs=S.custom.map(rec=>{
+    if(!rec||!rec.url||!rec.id) return Promise.resolve();
+    if(myImgs[rec.id]) return Promise.resolve();
+    return new Promise(res=>{
+      const im=new Image();
+      im.onload=()=>{ myImgs[rec.id]=im; res(); };
+      im.onerror=()=>{ myImgs[rec.id]='err'; res(); };
+      im.src=rec.url;
+    });
+  });
+  return Promise.all(jobs);
+}
+function makeCustom(idx,k){
+  const rec=S.custom[idx];
+  const w=(rec&&rec.w)||170, h=(rec&&rec.h)||170;
+  const c=document.createElement('canvas');
+  c.width=Math.max(2,Math.round(w*k)); c.height=Math.max(2,Math.round(h*k));
+  if(!rec) return c;
+  const im=myImgs[rec.id];
+  if(im && im!=='err' && im.complete && im.naturalWidth){
+    const g=c.getContext('2d'); g.imageSmoothingEnabled=true; g.imageSmoothingQuality='high';
+    g.drawImage(im,0,0,c.width,c.height);
+  } else if(im===undefined){
+    ensureMyImgs().then(()=>schedRender());
+  }
+  return c;
+}
+function addCustom(rec){
+  S.custom.push(rec);
+  myImgs[rec.id]=undefined;
+  ensureMyImgs().then(()=>schedRender());
+  S.sel={kind:'my',idx:S.custom.length-1};
+  persist(); render();
+}
+function removeCustom(i){
+  const r=S.custom[i]; if(!r) return;
+  askConfirm('“'+r.name+'”을(를) 목록에서 삭제할까요?', ()=>{
+    S.custom.splice(i,1); try{ delete myImgs[r.id]; }catch(e){}
+    if(S.sel.kind==='my') S.sel={kind:'seal',idx:0};
+    persist(); render(); toast('삭제했습니다.');
+  });
+}
+
+/* ================= 항목 렌더링 ================= */
+function renderItem(kind,idx,k){
+  if(kind==='seal') return makeStamp(idx,S.user,k);
+  if(kind==='ks'){ const e=KSIGNS[idx]; return makeSignature(S.user,stackFor('ks',e.f),e.w,e,k); }
+  if(kind==='es'){ const e=ESIGNS[idx]; return makeSignature(engText(idx),stackFor('es',e.f),e.w,e,k); }
+  if(kind==='my') return makeCustom(idx,k);
+  return makeFieldSeal(kind,k);
+}
+function labelOf(kind,idx){
+  if(kind==='seal') return '도장 '+(idx+1)+' · '+STAMPS[idx].n;
+  if(kind==='ks') return '한글 서명 '+(idx+1)+' · '+KSIGNS[idx].n;
+  if(kind==='es') return '영문 서명 '+(idx+1)+' · '+ESIGNS[idx].n;
+  if(kind==='my'){ const r=S.custom[idx]; return r?r.name:'내 서명'; }
+  return kind==='agent'?'현장대리인 직인':'현장소장 직인';
+}
+function fileLabel(kind,idx){
+  if(kind==='seal') return '도장'+(idx+1);
+  if(kind==='ks') return '한글서명'+(idx+1);
+  if(kind==='es') return '영문서명'+(idx+1);
+  if(kind==='my'){ const r=S.custom[idx]; return (r?r.name:'내서명').replace(/[\\/:*?"<>|\s]+/g,'_'); }
+  return kind==='agent'?'현장대리인직인':'현장소장직인';
+}
+function card(kind,idx,sub){
+  const on=S.sel.kind===kind&&S.sel.idx===idx;
+  const url=renderItem(kind,idx,2).toDataURL('image/png');
+  return '<button type="button" class="gcard'+(on?' on':'')+'" data-kind="'+kind+'" data-idx="'+idx+'"><div class="thumb"><img src="'+url+'" alt=""></div><span>'+esc(sub)+'</span></button>';
+}
+function myCard(idx){
+  const r=S.custom[idx]; if(!r) return '';
+  const on=S.sel.kind==='my'&&S.sel.idx===idx;
+  const url=makeCustom(idx,2).toDataURL('image/png');
+  return '<div class="gcard'+(on?' on':'')+'" role="button" tabindex="0" data-kind="my" data-idx="'+idx+'"><div class="thumb"><img src="'+url+'" alt=""></div><span>'+esc(r.name)+'</span><button type="button" class="gdel" data-del="'+idx+'" aria-label="삭제">✕</button></div>';
+}
+let rafId=0;
+function render(){ cancelAnimationFrame(rafId); rafId=requestAnimationFrame(doRender); }
+function doRender(){
+  let h='';
+  STAMPS.forEach((s,i)=>{ h+=card('seal',i,(i+1)+'. '+s.n); }); $('gSeal').innerHTML=h;
+  h=''; KSIGNS.forEach((s,i)=>{ h+=card('ks',i,'서명 '+(i+1)+' · '+s.n); }); $('gKs').innerHTML=h;
+  h=''; ESIGNS.forEach((s,i)=>{ h+=card('es',i,s.n); }); $('gEs').innerHTML=h;
+  $('gField').innerHTML=card('agent',0,'현장대리인')+card('director',0,'현장소장');
+  h=''; S.custom.forEach((r,i)=>{ h+=myCard(i); }); $('gMy').innerHTML=h;
+  $('myEmpty').style.display=S.custom.length?'none':'block';
+  // 미리보기
+  const cv=renderItem(S.sel.kind,S.sel.idx,3);
+  $('pvImg').src=cv.toDataURL('image/png');
+  $('pvBox').className='pv '+S.prevBg;
+  $('pvLabel').textContent=S.user+' / '+labelOf(S.sel.kind,S.sel.idx);
+  const ek=+S.expScale; const sz=renderItem(S.sel.kind,S.sel.idx,ek);
+  $('pvInfo').textContent='저장 크기: '+sz.width+' × '+sz.height+' px'+(S.sel.kind==='es'?' · 영문: '+engText(S.sel.idx):'');
+  // KPI
+  if($('kSel')) $('kSel').textContent=labelOf(S.sel.kind,S.sel.idx);
+  if($('kSize')) $('kSize').textContent=sz.width+'×'+sz.height+' px';
+  if($('kBg')) $('kBg').textContent=S.expBg==='white'?'흰색':'투명';
+  if($('kPrint')) $('kPrint').textContent=S.printMm+' mm';
+  // 서명 패드 미리보기 색 동기화
+  redrawPad();
+}
+
+/* ================= 저장 / 불러오기 ================= */
+function persist(){ if(!ready) return; try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} }
+function mergeState(p){
+  const base=JSON.parse(JSON.stringify(DEF));
+  Object.keys(p||{}).forEach(k=>{ base[k]=p[k]; });
+  base.fo=Object.assign({seal:'',ks:'',es:''},p&&p.fo); base.engNames=p&&p.engNames||{};
+  base.sel=(p&&p.sel&&p.sel.kind)?p.sel:{kind:'seal',idx:0};
+  base.custom=Array.isArray(p&&p.custom)?p.custom.filter(x=>x&&x.id&&x.url&&x.name):[];
+  if(!Array.isArray(base.userNames)||!base.userNames.length) base.userNames=DEF.userNames.slice();
+  if(!Array.isArray(base.fieldNames)||!base.fieldNames.length) base.fieldNames=DEF.fieldNames.slice();
+  if(base.userNames.indexOf(base.user)<0) base.user=base.userNames[0];
+  if(base.fieldNames.indexOf(base.field)<0) base.field=base.fieldNames[0];
+  if(base.sel.kind==='seal'&&base.sel.idx>=STAMPS.length) base.sel.idx=0;
+  if(base.sel.kind==='ks'&&base.sel.idx>=KSIGNS.length) base.sel.idx=0;
+  if(base.sel.kind==='es'&&base.sel.idx>=ESIGNS.length) base.sel.idx=0;
+  if(base.sel.kind==='my'&&base.sel.idx>=base.custom.length) base.sel={kind:'seal',idx:0};
+  if(base.theme!=='light') base.theme='dark';
+  return base;
+}
+function loadState(){ try{ const t=localStorage.getItem(KEY); if(t) S=mergeState(JSON.parse(t)); }catch(e){} }
+window.manualSave=function(){ try{ localStorage.setItem(KEY_MANUAL,JSON.stringify({t:Date.now(),s:S})); persist(); toast('현재 상태를 저장했습니다.'); }catch(e){ toast('저장 실패'); } };
+window.continueWork=function(){
+  try{ const m=localStorage.getItem(KEY_MANUAL); let src=null;
+    if(m){ src=JSON.parse(m).s; } else { const a=localStorage.getItem(KEY); if(a) src=JSON.parse(a); }
+    if(!src){ toast('저장된 작업이 없습니다.'); return; }
+    S=mergeState(src); myImgs={}; fullRefresh(); persist(); toast('이전 작업을 불러왔습니다.');
+  }catch(e){ toast('불러오기 실패'); }
+};
+window.exportBackup=function(){
+  const blob=new Blob([JSON.stringify({app:'SEALGEN2',state:S},null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='전자도장_백업_'+new Date().toISOString().slice(0,10)+'.json'; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000); toast('백업 파일을 저장했습니다. (내 폰트 파일은 포함되지 않음)');
+};
+window.importBackup=function(ev){
+  const f=ev.target.files[0]; ev.target.value=''; if(!f) return;
+  const r=new FileReader();
+  r.onload=e=>{ try{ const j=JSON.parse(e.target.result); const st=j.state||j;
+      if(!st||!st.userNames){ toast('올바른 백업 파일이 아닙니다.'); return; }
+      S=mergeState(st); myImgs={}; fullRefresh(); persist(); toast('백업을 복원했습니다.');
+    }catch(err){ toast('파일을 읽는 중 오류가 발생했습니다.'); } };
+  r.readAsText(f);
+};
+window.resetAll=function(){
+  askConfirm('모든 설정과 성명 · 현장명 목록, 직접 그린 서명 · 스캔 도장을 초기화할까요?', ()=>{
+    S=JSON.parse(JSON.stringify(DEF)); myImgs={}; try{ localStorage.removeItem(KEY); localStorage.removeItem(KEY_MANUAL); }catch(e){}
+    fullRefresh(); persist(); toast('초기화했습니다.');
+  });
+};
+function askConfirm(msg, cb){
+  confirmCb=cb; $('confirmMsg').textContent=msg; $('modalConfirm').classList.add('open');
+}
+
+/* ================= UI 구성 / 바인딩 ================= */
+function fillSelect(el,list,sel){ el.innerHTML=list.map(v=>'<option value="'+esc(v)+'"'+(v===sel?' selected':'')+'>'+esc(v)+'</option>').join(''); }
+function buildFontUI(){
+  const ko='<option value="">스타일 기본 폰트</option>'+
+    '<optgroup label="한글 도장·서명 폰트">'+Object.keys(F).map(k=>'<option value="'+k+'">'+F[k].l+'</option>').join('')+'</optgroup>';
+  const en='<option value="">스타일 기본 폰트</option>'+
+    '<optgroup label="영문 서명 폰트">'+Object.keys(EF).map(k=>'<option value="'+k+'">'+EF[k].l+'</option>').join('')+'</optgroup>';
+  const uf=userFonts.length?'<optgroup label="내 폰트">'+userFonts.map(u=>'<option value="U:'+u.id+'">'+esc(u.name)+'</option>').join('')+'</optgroup>':'';
+  $('foSeal').innerHTML=ko+uf; $('foKs').innerHTML=ko+uf; $('foEs').innerHTML=en+uf;
+  $('foSeal').value=S.fo.seal; $('foKs').value=S.fo.ks; $('foEs').value=S.fo.es;
+  if($('foSeal').value!==S.fo.seal) $('foSeal').value='';
+  if($('foKs').value!==S.fo.ks) $('foKs').value='';
+  if($('foEs').value!==S.fo.es) $('foEs').value='';
+  $('userFontList').innerHTML=userFonts.map(u=>'<div class="fitem"><span>🅰 '+esc(u.name)+'</span><button type="button" title="삭제" onclick="removeUserFont(\''+u.id+'\')">✕</button></div>').join('');
+}
+function syncControls(){
+  document.documentElement.dataset.theme=S.theme;
+  $('btnTheme').textContent=S.theme==='dark'?'☀':'🌙';
+  $('btnTheme').title=S.theme==='dark'?'밝은 테마로 전환':'츄즈잇 다크 테마로 전환';
+  fillSelect($('userSelect'),S.userNames,S.user); fillSelect($('fieldSelect'),S.fieldNames,S.field);
+  $('engInput').value=S.engNames[S.user]||'';
+  document.querySelectorAll('#colors .cdot').forEach(d=>d.classList.toggle('on',d.dataset.c===S.color));
+  $('colorCustom').value=/^#[0-9a-f]{6}$/i.test(S.color)?S.color:'#dc2626';
+  $('suffixSel').value=S.suffix; $('orderSel').value=S.order;
+  $('lineW').value=S.lineW; $('lineWVal').textContent=(+S.lineW).toFixed(1);
+  $('textureChk').checked=!!S.texture;
+  $('agentLang').value=S.agentLang; $('directorLang').value=S.directorLang;
+  $('centerFs').value=S.centerFs; $('centerFsVal').textContent=S.centerFs;
+  $('outerFs').value=S.outerFs; $('outerFsVal').textContent=S.outerFs;
+  $('expScale').value=String(S.expScale); $('expBg').value=S.expBg; $('prevBg').value=S.prevBg; $('printMm').value=String(S.printMm);
+  buildFontUI();
+}
+function fullRefresh(){ syncControls(); ensureFonts().then(schedRender); render(); }
+function change(fn){ return function(e){ fn(e); persist(); render(); }; }
+function bind(){
+  $('userSelect').onchange=change(e=>{ S.user=e.target.value; $('engInput').value=S.engNames[S.user]||''; });
+  $('engInput').oninput=change(e=>{ const v=e.target.value; if(v.trim()) S.engNames[S.user]=v; else delete S.engNames[S.user]; });
+  document.querySelectorAll('#colors .cdot').forEach(d=>{ d.onclick=()=>{ S.color=d.dataset.c; syncControls(); persist(); render(); }; });
+  $('colorCustom').oninput=()=>{ S.color=$('colorCustom').value; document.querySelectorAll('#colors .cdot').forEach(d=>d.classList.remove('on')); persist(); render(); };
+  $('suffixSel').onchange=change(e=>{ S.suffix=e.target.value; });
+  $('orderSel').onchange=change(e=>{ S.order=e.target.value; });
+  $('lineW').oninput=change(e=>{ S.lineW=+e.target.value; $('lineWVal').textContent=S.lineW.toFixed(1); });
+  $('textureChk').onchange=change(e=>{ S.texture=e.target.checked; });
+  $('fieldSelect').onchange=change(e=>{ S.field=e.target.value; });
+  $('agentLang').onchange=change(e=>{ S.agentLang=e.target.value; });
+  $('directorLang').onchange=change(e=>{ S.directorLang=e.target.value; });
+  $('centerFs').oninput=change(e=>{ S.centerFs=+e.target.value; $('centerFsVal').textContent=S.centerFs; });
+  $('outerFs').oninput=change(e=>{ S.outerFs=+e.target.value; $('outerFsVal').textContent=S.outerFs; });
+  ['Seal:seal','Ks:ks','Es:es'].forEach(p=>{ const [id,g]=p.split(':');
+    $('fo'+id).onchange=e=>{ S.fo[g]=e.target.value; persist(); ensureFonts().then(render); render(); }; });
+  $('expScale').onchange=change(e=>{ S.expScale=+e.target.value; });
+  $('expBg').onchange=change(e=>{ S.expBg=e.target.value; });
+  $('prevBg').onchange=change(e=>{ S.prevBg=e.target.value; });
+  $('printMm').onchange=change(e=>{ S.printMm=+e.target.value; });
+  const gclick=e=>{ const b=e.target.closest('.gcard'); if(!b) return; S.sel={kind:b.dataset.kind,idx:+b.dataset.idx}; persist(); render(); };
+  ['gSeal','gKs','gEs','gField'].forEach(id=>{ $(id).onclick=gclick; });
+  $('gMy').onclick=e=>{
+    const d=e.target.closest('.gdel'); if(d){ removeCustom(+d.dataset.del); return; }
+    const b=e.target.closest('.gcard'); if(!b) return; S.sel={kind:'my',idx:+b.dataset.idx}; persist(); render();
+  };
+  $('gMy').onkeydown=e=>{ if(e.key!=='Enter'&&e.key!==' ') return; const b=e.target.closest('.gcard'); if(!b||e.target.closest('.gdel')) return; e.preventDefault(); S.sel={kind:'my',idx:+b.dataset.idx}; persist(); render(); };
+  document.querySelectorAll('.modal').forEach(m=>{ m.addEventListener('click',e=>{ if(e.target===m){ m.classList.remove('open'); if(m.id==='modalConfirm') confirmCb=null; } }); });
+  $('confirmOkBtn').onclick=()=>{ $('modalConfirm').classList.remove('open'); const cb=confirmCb; confirmCb=null; if(cb) cb(); };
+  $('confirmCancelBtn').onclick=()=>{ $('modalConfirm').classList.remove('open'); confirmCb=null; };
+  $('padWidth').oninput=()=>{ $('padWidthVal').textContent=$('padWidth').value; };
+  // 탭 (모바일)
+  document.querySelectorAll('.tabbtn').forEach(b=>{ b.onclick=()=>setTab(b.dataset.tab); });
+}
+window.toggleTheme=function(){ S.theme=S.theme==='dark'?'light':'dark'; syncControls(); persist(); };
+
+/* ================= 탭 (모바일) ================= */
+const TABS=['seal','sign','field','set'];
+let curTab='seal';
+window.setTab=function(t){
+  if(TABS.indexOf(t)<0) t='seal';
+  curTab=t; document.body.dataset.tab=t;
+  document.querySelectorAll('.tabbtn').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  updateChrome();
+  requestAnimationFrame(()=>{ setupPad(); redrawPad(); });
+  try{ window.scrollTo({top:0,behavior:'smooth'}); }catch(e){ window.scrollTo(0,0); }
+};
+function updateChrome(){
+  const wide=window.matchMedia('(min-width:1020px)').matches;
+  const segs=document.querySelectorAll('#segbar span');
+  const ti=TABS.indexOf(curTab);
+  segs.forEach((s,i)=>{ const on=wide?true:Math.floor(i/2)===ti; s.classList.toggle('on',on); });
+  if($('heroIdx')) $('heroIdx').textContent='0'+(ti+1)+' / 04';
+}
+
+/* ================= 내 손글씨 서명 패드 ================= */
+let padStrokes=[], padDrawing=false, padCur=null, padDpr=1, padW=0, padH=190;
+function setupPad(){
+  const cv=$('pad'); if(!cv) return;
+  const rect=cv.getBoundingClientRect(); if(!rect.width) return;
+  const dpr=Math.min(window.devicePixelRatio||1,2.5);
+  padDpr=dpr;
+  const newW=Math.round(rect.width*dpr), newH=Math.round(rect.height*dpr);
+  if(cv.width!==newW||cv.height!==newH){ cv.width=newW; cv.height=newH; }
+  padW=rect.width; padH=rect.height;
+  redrawPad();
+}
+function drawStrokes(g,strokes){
+  strokes.forEach(st=>{
+    g.lineWidth=st.w;
+    if(st.pts.length===1){ g.beginPath(); g.arc(st.pts[0].x,st.pts[0].y,st.w/2,0,TAU); g.fill(); return; }
+    g.beginPath(); g.moveTo(st.pts[0].x,st.pts[0].y);
+    for(let i=1;i<st.pts.length-1;i++){ const xc=(st.pts[i].x+st.pts[i+1].x)/2, yc=(st.pts[i].y+st.pts[i+1].y)/2; g.quadraticCurveTo(st.pts[i].x,st.pts[i].y,xc,yc); }
+    const L=st.pts[st.pts.length-1]; g.lineTo(L.x,L.y); g.stroke();
+  });
+}
+function redrawPad(){
+  const cv=$('pad'); if(!cv||!cv.width||!padW) return;
+  const g=cv.getContext('2d');
+  g.setTransform(padDpr,0,0,padDpr,0,0);
+  g.clearRect(0,0,padW,padH);
+  g.strokeStyle=S.color||'#dc2626'; g.fillStyle=S.color||'#dc2626'; g.lineCap='round'; g.lineJoin='round';
+  drawStrokes(g,padStrokes);
+  const hint=$('padHint'); if(hint) hint.style.display=padStrokes.length?'none':'flex';
+  const pwv=$('padWidthVal'); if(pwv&&$('padWidth')) pwv.textContent=$('padWidth').value;
+}
+function padPos(e){ const r=$('pad').getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top}; }
+window.padUndo=function(){ if(!padStrokes.length) return; padStrokes.pop(); redrawPad(); };
+window.padClear=function(){ if(!padStrokes.length) return; padStrokes=[]; redrawPad(); };
+window.padAdd=function(){
+  if(!padStrokes.length){ toast('먼저 서명을 그려 주세요.'); return; }
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  padStrokes.forEach(st=>st.pts.forEach(p=>{ const r=st.w/2+4; if(p.x-r<x0)x0=p.x-r; if(p.y-r<y0)y0=p.y-r; if(p.x+r>x1)x1=p.x+r; if(p.y+r>y1)y1=p.y+r; }));
+  x0=Math.max(0,x0-6); y0=Math.max(0,y0-6); x1=Math.min(padW,x1+6); y1=Math.min(padH,y1+6);
+  const cw=Math.max(4,x1-x0), ch=Math.max(4,y1-y0);
+  const sc=Math.min(3,1400/cw);
+  const off=document.createElement('canvas'); off.width=Math.max(2,Math.round(cw*sc)); off.height=Math.max(2,Math.round(ch*sc));
+  const g=off.getContext('2d'); g.scale(sc,sc); g.translate(-x0,-y0);
+  g.strokeStyle=S.color; g.fillStyle=S.color; g.lineCap='round'; g.lineJoin='round';
+  drawStrokes(g,padStrokes);
+  const logical=fitCustomLogical(cw,ch,'draw');
+  const n=S.custom.filter(x=>x.type==='draw').length+1;
+  addCustom({id:'c'+Date.now(), name:'그린 서명 '+n, type:'draw', url:off.toDataURL('image/png'), w:logical.w, h:logical.h});
+  padStrokes=[]; redrawPad(); toast('손글씨 서명을 추가했습니다.');
+};
+(function bindPad(){
+  const cv=$('pad'); if(!cv) return;
+  cv.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='mouse' && e.button!==0) return;
+    e.preventDefault(); try{ cv.setPointerCapture(e.pointerId); }catch(err){}
+    padDrawing=true; padCur={w:+$('padWidth').value||5, pts:[padPos(e)]}; padStrokes.push(padCur); redrawPad();
+  });
+  cv.addEventListener('pointermove',e=>{ if(!padDrawing||!padCur) return; e.preventDefault(); padCur.pts.push(padPos(e)); redrawPad(); });
+  const end=()=>{ padDrawing=false; padCur=null; };
+  cv.addEventListener('pointerup',end); cv.addEventListener('pointercancel',end);
+  cv.addEventListener('lostpointercapture',end);
+})();
+
+/* ================= 사진 · 스캔 도장 가져오기 ================= */
+let scanRaw=null, scanResult=null, scanTimer=null;
+function hexRGB(h){ h=(h||'#dc2626').replace('#',''); if(h.length===3) h=h.split('').map(c=>c+c).join(''); return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]; }
+window.scanPick=function(ev){
+  const f=ev.target.files[0]; ev.target.value=''; if(!f) return;
+  const url=URL.createObjectURL(f); const im=new Image();
+  im.onload=()=>{
+    const maxD=1100; const sc=Math.min(1,maxD/Math.max(im.naturalWidth||1,im.naturalHeight||1));
+    const w=Math.max(2,Math.round((im.naturalWidth||1)*sc)), h=Math.max(2,Math.round((im.naturalHeight||1)*sc));
+    const cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+    cv.getContext('2d').drawImage(im,0,0,w,h);
+    URL.revokeObjectURL(url);
+    scanRaw=cv; $('scanPanel').style.display='block'; processScan();
+    $('scanPanel').scrollIntoView({block:'nearest',behavior:'smooth'});
+  };
+  im.onerror=()=>{ URL.revokeObjectURL(url); toast('이미지를 읽을 수 없습니다.'); };
+  im.src=url;
+};
+window.scanThrInput=function(){ $('scanThrVal').textContent=$('scanThr').value; clearTimeout(scanTimer); scanTimer=setTimeout(processScan,60); };
+window.scanModeChange=function(){ processScan(); };
+function processScan(){
+  if(!scanRaw) return;
+  const T=+$('scanThr').value, mode=$('scanMode').value, ink=hexRGB(S.color);
+  const w=scanRaw.width,h=scanRaw.height;
+  const d=scanRaw.getContext('2d').getImageData(0,0,w,h).data;
+  const out=document.createElement('canvas'); out.width=w; out.height=h;
+  const og=out.getContext('2d');
+  const od=og.createImageData(w,h), o=od.data;
+  let x0=w,y0=h,x1=-1,y1=-1;
+  const k=Math.max(1,T*0.45);
+  for(let p=0,i=0;i<d.length;i+=4,p++){
+    const r=d[i],g=d[i+1],b=d[i+2];
+    const lum=0.299*r+0.587*g+0.114*b;
+    let a=0;
+    if(lum<T) a=Math.min(1,(T-lum)/k);
+    const al=Math.round(a*255);
+    if(mode==='ink'){ o[i]=ink[0]; o[i+1]=ink[1]; o[i+2]=ink[2]; o[i+3]=al; }
+    else { o[i]=r; o[i+1]=g; o[i+2]=b; o[i+3]=al; }
+    if(al>40){ const x=p%w, y=(p/w)|0; if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+  }
+  og.putImageData(od,0,0);
+  const pv=$('scanPrev');
+  if(x1<0){ pv.style.display='none'; scanResult=null; $('scanInfo').textContent='도장 잉크를 찾지 못했습니다. 임계값을 조절해 보세요.'; return; }
+  const pad=Math.round(Math.min(w,h)*0.03)+4;
+  x0=Math.max(0,x0-pad); y0=Math.max(0,y0-pad); x1=Math.min(w-1,x1+pad); y1=Math.min(h-1,y1+pad);
+  const cw=x1-x0+1, ch=y1-y0+1;
+  const res=document.createElement('canvas'); res.width=cw; res.height=ch;
+  res.getContext('2d').drawImage(out,x0,y0,cw,ch,0,0,cw,ch);
+  scanResult=res;
+  pv.width=cw; pv.height=ch; pv.style.display='block';
+  pv.getContext('2d').drawImage(res,0,0);
+  $('scanInfo').textContent='배경 제거 미리보기 · '+cw+' × '+ch+' px';
+}
+window.scanAdd=function(){
+  if(!scanResult){ toast('먼저 이미지를 불러와 주세요.'); return; }
+  const logical=fitCustomLogical(scanResult.width,scanResult.height,'scan');
+  const n=S.custom.filter(x=>x.type==='scan').length+1;
+  addCustom({id:'c'+Date.now(), name:'스캔 도장 '+n, type:'scan', url:scanResult.toDataURL('image/png'), w:logical.w, h:logical.h});
+  $('scanPanel').style.display='none'; scanRaw=null; scanResult=null;
+  toast('스캔 도장을 추가했습니다.');
+};
+window.scanCancel=function(){ $('scanPanel').style.display='none'; scanRaw=null; scanResult=null; };
+
+/* ================= 목록 관리 ================= */
+window.openModal=function(id){ if(id==='modalUsers') renderUserList(); else renderFieldList(); $(id).classList.add('open'); };
+window.closeModal=function(id){ $(id).classList.remove('open'); syncControls(); render(); persist(); };
+function renderUserList(){
+  $('userList').innerHTML=S.userNames.map((n,i)=>'<div class="mrow"><span>'+esc(n)+'</span>'+(S.userNames.length>1?'<button type="button" onclick="delUser('+i+')">🗑</button>':'<span style="color:var(--dim);font-size:10px">기본</span>')+'</div>').join('');
+}
+window.addUser=function(){
+  const v=$('newUser').value.trim(); if(!v) return;
+  if(S.userNames.indexOf(v)>=0){ toast('이미 있는 성명입니다.'); return; }
+  S.userNames.push(v); S.user=v; $('newUser').value=''; renderUserList(); syncControls(); persist(); render();
+};
+window.delUser=function(i){
+  if(S.userNames.length<=1) return; const n=S.userNames[i]; S.userNames.splice(i,1); delete S.engNames[n];
+  if(S.user===n) S.user=S.userNames[0]; renderUserList(); syncControls(); persist(); render();
+};
+function renderFieldList(){
+  $('fieldList').innerHTML=S.fieldNames.map((n,i)=>'<div class="mrow"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:8px">'+esc(n)+'</span>'+(S.fieldNames.length>1?'<button type="button" onclick="delField('+i+')">🗑</button>':'<span style="color:var(--dim);font-size:10px">기본</span>')+'</div>').join('');
+}
+window.addField=function(){
+  const v=$('newField').value.trim(); if(!v) return;
+  if(S.fieldNames.indexOf(v)>=0){ toast('이미 있는 현장명입니다.'); return; }
+  S.fieldNames.push(v); S.field=v; $('newField').value=''; renderFieldList(); syncControls(); persist(); render();
+};
+window.delField=function(i){
+  if(S.fieldNames.length<=1) return; const n=S.fieldNames[i]; S.fieldNames.splice(i,1);
+  if(S.field===n) S.field=S.fieldNames[0]; renderFieldList(); syncControls(); persist(); render();
+};
+
+/* ================= 내보내기 / 복사 / 인쇄 ================= */
+function exportCanvas(){
+  const cv=renderItem(S.sel.kind,S.sel.idx,+S.expScale);
+  if(S.expBg==='white'){ const o=document.createElement('canvas'); o.width=cv.width; o.height=cv.height; const g=o.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,o.width,o.height); g.drawImage(cv,0,0); return o; }
+  return cv;
+}
+window.downloadImage=function(){
+  exportCanvas().toBlob(b=>{
+    if(!b){ toast('PNG 생성에 실패했습니다.'); return; }
+    const a=document.createElement('a'); a.href=URL.createObjectURL(b);
+    a.download=fileLabel(S.sel.kind,S.sel.idx)+'_'+S.user+'.png'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),2000); toast('PNG로 저장했습니다.');
+  },'image/png');
+};
+window.copyImage=function(){
+  exportCanvas().toBlob(b=>{
+    try{ navigator.clipboard.write([new ClipboardItem({'image/png':b})]).then(()=>toast('이미지를 클립보드에 복사했습니다.')).catch(()=>toast('복사 실패 — PNG 저장을 이용해 주세요.')); }
+    catch(e){ toast('이 브라우저는 이미지 복사를 지원하지 않습니다. PNG 저장을 이용해 주세요.'); }
+  },'image/png');
+};
+window.printSheet=function(){
+  const mm=+S.printMm, box=$('printSheet'); let h='<div class="ptitle">'+esc(S.user)+' — 도장·서명 일람표</div><div class="pgrid">';
+  const add=(kind,idx,wide)=>{ const url=renderItem(kind,idx,4).toDataURL('image/png');
+    const st=wide?'width:'+(mm*2)+'mm;height:auto':'width:'+mm+'mm;height:'+mm+'mm';
+    h+='<div class="pitem"><img src="'+url+'" style="'+st+'"><div>'+esc(labelOf(kind,idx))+'</div></div>'; };
+  STAMPS.forEach((s,i)=>add('seal',i,false)); KSIGNS.forEach((s,i)=>add('ks',i,true)); ESIGNS.forEach((s,i)=>add('es',i,true));
+  S.custom.forEach((r,i)=>add('my',i,(r.type==='draw'||r.w/r.h>2.1)));
+  add('agent',0,false); add('director',0,false); h+='</div>'; box.innerHTML=h;
+  setTimeout(()=>window.print(),150);
+};
+function toast(m){ const t=document.createElement('div'); t.className='toast'; t.textContent=m; document.body.appendChild(t);
+  setTimeout(()=>{ t.style.opacity='0'; setTimeout(()=>t.remove(),300); },2400); }
+
+/* PWA:SW-START */
+let deferredInstall=null;
+window.installApp=function(){
+  if(!deferredInstall){ toast('브라우저 메뉴의 “홈 화면에 추가”로 설치할 수 있습니다.'); return; }
+  deferredInstall.prompt();
+  deferredInstall.userChoice.then(()=>{ deferredInstall=null; }).catch(()=>{});
+  $('btnInstall').style.display='none';
+};
+window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); deferredInstall=e; const b=$('btnInstall'); if(b) b.style.display='inline-flex'; });
+window.addEventListener('appinstalled',()=>{ const b=$('btnInstall'); if(b) b.style.display='none'; });
+if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
+  window.addEventListener('load',()=>{ navigator.serviceWorker.register('./sw.js').catch(()=>{}); });
+}
+/* PWA:SW-END */
+
+/* ================= 부팅 (한 번, 순서 고정) ================= */
+document.addEventListener('DOMContentLoaded',async function(){
+  loadState();            // 1. 복원
+  try{ await loadUserFonts(); }catch(e){}
+  syncControls();         // 2. 구성
+  bind();
+  updateChrome();
+  try{ await ensureMyImgs(); }catch(e){}
+  doRender();             // 3. 렌더 1회
+  ready=true;             // 4. 저장 허용
+  ensureFonts().then(schedRender);
+  if(document.fonts&&document.fonts.addEventListener) document.fonts.addEventListener('loadingdone',schedRender);
+  window.addEventListener('resize',()=>{ updateChrome(); setupPad(); });
+  window.addEventListener('orientationchange',()=>{ setTimeout(()=>{ setupPad(); },250); });
+});
+})();
+</script>
+</body>
+</html>

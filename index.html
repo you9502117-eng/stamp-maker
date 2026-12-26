@@ -129,11 +129,11 @@ input[type=color]{width:38px;height:32px;padding:2px;border:1px solid var(--line
 [data-theme="light"] .gdel{background:#fff}
 
 /* 미리보기 */
-.pv{border-radius:16px;border:1px dashed var(--line2);min-height:230px;display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto;background-color:#fff}
+.pv{border-radius:16px;border:1px dashed var(--line2);min-height:180px;display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto;background-color:#fff}
 .pv.chk{background-image:linear-gradient(45deg,var(--chk1) 25%,transparent 25%,transparent 75%,var(--chk1) 75%),linear-gradient(45deg,var(--chk1) 25%,transparent 25%,transparent 75%,var(--chk1) 75%);background-size:18px 18px;background-position:0 0,9px 9px;background-color:var(--chk2)}
 .pv.white{background:#fff}
 .pv.dark{background:#1b1f2a}
-.pv img{max-width:100%;max-height:300px;object-fit:contain}
+.pv img{max-width:100%;max-height:220px;object-fit:contain}
 .pv-row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:11px}
 .pv-btns{display:flex;gap:6px;flex-wrap:wrap}
 
@@ -1271,6 +1271,7 @@ document.addEventListener('DOMContentLoaded',async function(){
   syncControls();         // 2. 구성
   bind();
   updateChrome();
+  setupPad();             // 손글씨 서명 패드 캔버스 크기 (데스크톱은 첫 화면부터 보임)
   try{ await ensureMyImgs(); }catch(e){}
   doRender();             // 3. 렌더 1회
   ready=true;             // 4. 저장 허용

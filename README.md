@@ -3,7 +3,7 @@
 구글 드라이브의 `전자도장_서명_생성기.html`을 **츄즈잇(CHOO's IT)** 다크 테마로 다시 만들고, 인터넷 없이 내 기기에서만 도는 독립 PWA로 포장한 것입니다.
 도장 · 서명 이미지는 서버로 전송되지 않으며, 설정은 이 브라우저의 로컬 저장소 · IndexedDB에만 남습니다.
 
-- 배포 주소(저장소 생성 후): https://you9502117-eng.github.io/stamp-maker/
+- 배포 주소: https://you9502117-eng.github.io/stamp-maker/
 - 저장소: https://github.com/you9502117-eng/stamp-maker
 
 ## 기능 (원본 100% 보존)
